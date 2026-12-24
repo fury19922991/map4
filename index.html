@@ -1,0 +1,3534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ตารางกะและคำนวณเงินเดือน (ธ.ค. 2569 - ม.ค. 2571)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root {
+--bg-frame: #0f172a;
+--bg-panel: #1e293b;
+--ink-main: #f8fafc;
+--avatar-size: 115.2px;
+--day-cell-height: calc(var(--avatar-size) * 1.2 * 0.8 * 1.15);
+}
+@media (min-width: 640px) {
+:root {
+--avatar-size: 144px;
+}
+}
+* { box-sizing: border-box; }
+body {
+margin: 0;
+min-height: 100vh;
+background: #020617;
+color: var(--ink-main);
+font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+overflow-x: hidden;
+}
+/* Shift colors */
+.shift-D { background: var(--shift-day-bg, #fde047); color: var(--shift-day-fg, #422006); }
+.shift-N { background: var(--shift-night-bg, #a5b4fc); color: var(--shift-night-fg, #1e1b4b); }
+.shift-O { background: #bbf7d0; color: #14532d; }
+.shift-O_N { background: #bbf7d0; color: #1e1b4b; box-shadow: inset 0 -3px 0 #6366f1; }
+.shift-O_D { background: #bbf7d0; color: #713f12; box-shadow: inset 0 -3px 0 #eab308; }
+.shift-OR { background: #fb923c; color: #0f172a; }
+.day-cell.off-shift-night {
+background: var(--holiday-off-night-bg, #6366f1);
+color: var(--holiday-off-night-fg, #eef2ff);
+box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+.day-cell.off-shift-day {
+background: var(--holiday-off-day-bg, #bbf7d0);
+color: var(--holiday-off-day-fg, #14532d);
+box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.holiday-border { position: relative; }
+
+.ot3-pill {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 2px 8px;
+border-radius: 9999px;
+background: #fecdd3;
+color: #881337;
+border: 1px solid #0f172a;
+font-size: 12px;
+font-weight: 900;
+line-height: 1.15;
+}
+.day-cell {
+border: 1.5px solid #0f172a;
+border-radius: 10px;
+overflow: hidden;
+display: flex;
+flex-direction: column;
+height: var(--day-cell-height);
+min-height: var(--day-cell-height);
+max-height: var(--day-cell-height);
+user-select: none;
+cursor: default;
+box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.day-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); }
+.day-cell-disabled { background: #334155; color: #cbd5e1; opacity: 0.78; cursor: not-allowed; }
+.day-ab-bar {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 2px 3px 1px;
+line-height: 1;
+gap: 3px;
+}
+.day-ab-chip {
+flex: 1;
+display: flex;
+align-items: center;
+justify-content: center;
+text-align: center;
+padding: 2.5px 2px;
+border-radius: 6px;
+border: 1px solid rgba(15, 23, 42, 0.55);
+font-size: 13px;
+font-weight: 900;
+line-height: 1;
+box-shadow: 0 1px 1px rgba(0, 0, 0, 0.14);
+cursor: pointer;
+}
+.day-ab-chip:hover { filter: brightness(0.95); }
+.day-weekday-row { display: flex; align-items: center; justify-content: flex-start; padding: 1px 4px 0; }
+.day-sup-bar {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0 3px 3px;
+font-size: 10.5px;
+font-weight: 900;
+line-height: 1;
+gap: 3px;
+}
+.day-sup-chip {
+flex: 1;
+display: flex;
+align-items: center;
+justify-content: center;
+text-align: center;
+padding: 2px 2px;
+border-radius: 5px;
+border: 1px solid rgba(15, 23, 42, 0.55);
+box-shadow: 0 1px 1px rgba(0, 0, 0, 0.14);
+cursor: pointer;
+}
+.month-tag-pill {
+display: inline-block;
+padding: 0 3px;
+border-radius: 9999px;
+border: 1px solid rgba(15, 23, 42, 0.65);
+font-size: 7.5px;
+font-weight: 900;
+line-height: 1.2;
+vertical-align: middle;
+white-space: nowrap;
+flex-shrink: 0;
+}
+@keyframes todayHeaderGlowBlink {
+0%, 100% {
+opacity: 1;
+text-shadow: 0 0 8px rgba(251, 191, 36, 0.95), 0 0 16px rgba(245, 158, 11, 0.8);
+filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.9));
+}
+50% {
+opacity: 0.35;
+text-shadow: 0 0 2px rgba(251, 191, 36, 0.25);
+filter: drop-shadow(0 0 1px rgba(251, 191, 36, 0.2));
+}
+}
+.today-header-blink {
+animation: todayHeaderGlowBlink 0.72s steps(2, end) infinite;
+border-radius: 9999px;
+padding: 1px 4px;
+background: rgba(255, 255, 255, 0.88);
+box-shadow: 0 0 12px rgba(251, 191, 36, 0.95), 0 0 20px rgba(56, 189, 248, 0.65);
+transform: scale(1.32);
+}
+.day-header-badge {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 0.5px;
+font-size: 10.45px;
+transform: scale(1.1);
+transform-origin: center center;
+white-space: nowrap;
+line-height: 1;
+}
+.weekday-badge-pill {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 19.5px;
+height: 19.5px;
+border-radius: 9999px;
+border: 1.5px solid #ea580c;
+background: #fff7ed;
+color: #0f172a;
+font-size: 11px;
+font-weight: 900;
+line-height: 1;
+box-shadow: 0 1px 0 rgba(15, 23, 42, 0.35);
+flex-shrink: 0;
+}
+.weekday-badge-pill.weekday-badge-sunday {
+border-color: #9f1239;
+background: #be123c;
+color: #fff1f2;
+box-shadow: 0 1px 0 rgba(15, 23, 42, 0.55);
+}
+.day-cell.shift-D .weekday-badge-pill:not(.weekday-badge-sunday) {
+border-color: #b45309;
+background: color-mix(in srgb, var(--shift-day-bg, #fde047) 55%, white);
+color: var(--shift-day-fg, #422006);
+}
+.day-cell.shift-N .weekday-badge-pill:not(.weekday-badge-sunday) {
+border-color: #4338ca;
+background: color-mix(in srgb, var(--shift-night-bg, #a5b4fc) 55%, white);
+color: var(--shift-night-fg, #1e1b4b);
+}
+.day-cell.shift-O .weekday-badge-pill:not(.weekday-badge-sunday) {
+border-color: #15803d;
+background: #dcfce7;
+color: #14532d;
+}
+.day-cell.shift-O_N .weekday-badge-pill:not(.weekday-badge-sunday) {
+border-color: #4f46e5;
+background: #e0e7ff;
+color: #1e1b4b;
+}
+.day-cell.shift-O_D .weekday-badge-pill:not(.weekday-badge-sunday) {
+border-color: #15803d;
+background: #dcfce7;
+color: #14532d;
+}
+.day-cell.off-shift-night .weekday-badge-pill:not(.weekday-badge-sunday) {
+border-color: rgba(255, 255, 255, 0.65);
+background: color-mix(in srgb, var(--holiday-off-night-bg, #6366f1) 72%, white);
+color: #0f172a;
+}
+.day-cell.off-shift-day .weekday-badge-pill:not(.weekday-badge-sunday) {
+border-color: rgba(15, 23, 42, 0.55);
+background: color-mix(in srgb, var(--holiday-off-day-bg, #bbf7d0) 72%, white);
+color: #0f172a;
+}
+.card-box {
+display: inline-flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+width: fit-content;
+max-width: 100%;
+border-radius: 9999px;
+border: 1px solid #334155;
+padding: 4px 12px;
+line-height: 1.2;
+}
+.finance-group {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: center;
+gap: 5px;
+}
+
+@keyframes slideInFromRight {
+0% { opacity: 0; transform: translateX(120px) scale(0.985); }
+45% { opacity: 0.72; }
+100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes slideInFromLeft {
+0% { opacity: 0; transform: translateX(-120px) scale(0.985); }
+45% { opacity: 0.72; }
+100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.grid-slide-next {
+animation: slideInFromRight 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+will-change: transform, opacity;
+}
+.grid-slide-prev {
+animation: slideInFromLeft 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+will-change: transform, opacity;
+}
+
+@keyframes stickerBlinkSlow {
+0%, 100% { opacity: 1; transform: scale(1); }
+50% { opacity: 0.42; transform: scale(0.97); }
+}
+@keyframes shiftBtnGlowPulse {
+0%, 100% {
+box-shadow: 0 0 6px rgba(251, 191, 36, 0.35), inset 0 0 5px rgba(245, 158, 11, 0.16);
+border-color: rgba(251, 191, 36, 0.72);
+}
+50% {
+box-shadow: 0 0 16px rgba(251, 191, 36, 0.85), inset 0 0 10px rgba(253, 224, 71, 0.35);
+border-color: #fde047;
+}
+}
+.shift-group-glow {
+animation: shiftBtnGlowPulse 1.8s ease-in-out infinite;
+}
+/* Solid glowing month-swipe sticker that holds for 3.5s without blinking before sliding out */
+.month-swipe-badge {
+display: inline-flex;
+align-items: center;
+border-radius: 9999px;
+border: 1.5px solid #f472b6;
+background: #fbcfe8;
+color: #831843;
+padding: 2.4px 12px;
+font-size: 12px;
+font-weight: 900;
+line-height: 1.1;
+white-space: nowrap;
+opacity: 1;
+transform: translateY(0) scale(1);
+transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.month-swipe-badge.month-swipe-exit {
+opacity: 0;
+transform: translateY(-10px) scale(0.95);
+pointer-events: none;
+}
+.month-swipe-badge-mini {
+padding: 1.5px 9px;
+font-size: 10px;
+border-width: 1px;
+}
+.team-c-sticker {
+display: inline-flex;
+align-items: center;
+border-radius: 9999px;
+border: 1.5px solid #0f172a;
+background: #4ade80;
+color: #052e16;
+padding: 2px 9px;
+font-size: 11px;
+font-weight: 900;
+line-height: 1.1;
+box-shadow: 0 2px 0 #0f172a;
+animation: stickerBlinkSlow 2.4s ease-in-out infinite;
+}
+
+.work-packing-sticker {
+display: inline-flex;
+flex-direction: column;
+align-items: flex-start;
+gap: 2px;
+border-radius: 14px;
+border: 1.5px solid #34d399;
+background: linear-gradient(135deg, rgba(6, 78, 59, 0.95) 0%, rgba(2, 44, 34, 0.98) 100%);
+color: #6ee7b7;
+padding: 6px 12px;
+min-width: 170px;
+max-width: 100%;
+cursor: pointer;
+text-align: left;
+animation: otTotalGlow 1.2s ease-in-out infinite;
+transition: transform 0.12s ease;
+}
+.work-packing-sticker:hover { transform: translateY(-1px); }
+.work-packing-title {
+font-size: 9px;
+font-weight: 900;
+letter-spacing: 0.04em;
+text-transform: uppercase;
+color: #a7f3d0;
+opacity: 0.9;
+line-height: 1;
+}
+.work-packing-body {
+font-size: 11px;
+font-weight: 800;
+line-height: 1.25;
+color: #6ee7b7;
+word-break: break-word;
+}
+.work-packing-electric {
+position: relative;
+z-index: 1;
+border-width: 1.5px;
+border-color: #34d399;
+animation: otTotalGlow 1.2s ease-in-out infinite;
+}
+.profile-avatar-glow {
+border-color: #34d399 !important;
+background: linear-gradient(135deg, rgba(6, 78, 59, 0.95) 0%, rgba(2, 44, 34, 0.98) 100%) !important;
+animation: otTotalGlow 1.2s ease-in-out infinite;
+}
+
+.hour-sticker {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+min-width: 90px;
+padding: 2px 11px;
+border-radius: 9999px;
+border: 1px solid rgba(15, 23, 42, 0.75);
+font-size: 15.4px;
+font-weight: 900;
+line-height: 1.2;
+box-shadow: 0 1px 0 rgba(15, 23, 42, 0.65);
+}
+.calendar-ot-summary-cell {
+grid-column: span 4 / span 4;
+border: none;
+border-radius: 10px;
+background: transparent;
+height: var(--day-cell-height);
+min-height: var(--day-cell-height);
+max-height: var(--day-cell-height);
+padding: 6px 8px 6px;
+margin-top: 0;
+display: flex;
+flex-direction: column;
+align-items: stretch;
+justify-content: space-between;
+gap: 4px;
+overflow: hidden;
+}
+.calendar-ot-summary-cell .ot-summary-row {
+display: grid;
+grid-template-columns: max-content auto minmax(0, 1fr);
+align-items: center;
+gap: 6px;
+margin-bottom: 0;
+font-size: clamp(11px, 2.3vw, 13.5px);
+font-weight: 800;
+color: #fcd34d;
+line-height: 1.2;
+}
+.calendar-ot-summary-cell .hour-sticker {
+width: fit-content;
+min-width: 0;
+padding: 2.5px 9px;
+font-size: clamp(10.5px, 2.15vw, 12.5px);
+line-height: 1.15;
+justify-self: start;
+white-space: nowrap;
+}
+.calendar-ot-summary-cell .ot-summary-money {
+text-align: right;
+font-variant-numeric: tabular-nums;
+font-size: clamp(10.5px, 2.15vw, 13px);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+padding-left: 4px;
+}
+.calendar-ot-summary-cell .ot-total-wrap {
+display: flex;
+align-items: center;
+justify-content: flex-end;
+gap: 6px;
+margin-top: -6px;
+transform: translateY(-2px);
+font-size: clamp(11.5px, 2.4vw, 14px);
+line-height: 1.15;
+}
+.calendar-ot-summary-cell .ot-total-sticker {
+margin-top: 0;
+padding: 3px 12px;
+font-size: clamp(12.5px, 2.6vw, 15.5px);
+line-height: 1.15;
+white-space: nowrap;
+}
+.ot-summary-row {
+display: grid;
+grid-template-columns: 104px 102px 134px;
+align-items: center;
+justify-content: end;
+gap: 8px;
+margin-bottom: 4px;
+}
+.ot-summary-money {
+text-align: right;
+font-variant-numeric: tabular-nums;
+}
+@keyframes normalHourGlowBlink {
+0%, 100% {
+opacity: 1;
+box-shadow: 0 0 10px rgba(34, 211, 238, 0.85), 0 0 20px rgba(6, 182, 212, 0.55), 0 1px 0 rgba(15, 23, 42, 0.65);
+}
+50% {
+opacity: 0.4;
+box-shadow: 0 0 3px rgba(34, 211, 238, 0.25), 0 1px 0 rgba(15, 23, 42, 0.65);
+}
+}
+.hour-sticker-normal {
+background: #083344;
+color: #67e8f9;
+border-color: #22d3ee;
+animation: normalHourGlowBlink 0.585s steps(2, end) infinite;
+}
+.hour-sticker-ot15 { background: #431407; color: #fdba74; border-color: #fb923c; }
+@keyframes ot3FastBlink {
+0%, 100% {
+opacity: 1;
+box-shadow: 0 0 10px rgba(251, 113, 133, 0.9), 0 0 20px rgba(244, 63, 94, 0.65), 0 1px 0 rgba(15, 23, 42, 0.65);
+}
+50% {
+opacity: 0.35;
+box-shadow: 0 0 3px rgba(251, 113, 133, 0.3), 0 1px 0 rgba(15, 23, 42, 0.65);
+}
+}
+.hour-sticker-ot3 {
+background: #4c0519;
+color: #fda4af;
+border-color: #fb7185;
+animation: ot3FastBlink 0.45s steps(2, end) infinite;
+}
+@keyframes otTotalGlow {
+0%, 100% {
+text-shadow: 0 0 4px rgba(52, 211, 153, 0.28);
+box-shadow: 0 0 5px rgba(16, 185, 129, 0.16), inset 0 0 4px rgba(52, 211, 153, 0.08);
+}
+50% {
+text-shadow: 0 0 7px rgba(110, 231, 183, 0.45);
+box-shadow: 0 0 8px rgba(52, 211, 153, 0.28), inset 0 0 6px rgba(110, 231, 183, 0.14);
+}
+}
+@keyframes netOutFastBlinkGlow {
+0%, 100% {
+opacity: 1;
+text-shadow: 0 0 8px rgba(110, 231, 183, 0.85), 0 0 18px rgba(16, 185, 129, 0.7);
+box-shadow: 0 0 12px rgba(52, 211, 153, 0.85), 0 0 24px rgba(16, 185, 129, 0.55), inset 0 0 10px rgba(167, 243, 208, 0.45);
+}
+22% {
+opacity: 0.52;
+text-shadow: 0 0 3px rgba(52, 211, 153, 0.35);
+box-shadow: 0 0 4px rgba(16, 185, 129, 0.35);
+}
+48% {
+opacity: 1;
+text-shadow: 0 0 12px rgba(209, 250, 229, 0.95), 0 0 26px rgba(52, 211, 153, 0.9);
+box-shadow: 0 0 18px rgba(110, 231, 183, 0.95), 0 0 32px rgba(16, 185, 129, 0.7), inset 0 0 12px rgba(209, 250, 229, 0.55);
+}
+74% {
+opacity: 0.62;
+text-shadow: 0 0 4px rgba(52, 211, 153, 0.4);
+box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
+}
+}
+.ot-total-sticker {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+margin-top: 3px;
+padding: 3px 15px;
+border-radius: 9999px;
+border: 1.5px solid #34d399;
+background: linear-gradient(135deg, rgba(6, 78, 59, 0.95) 0%, rgba(2, 44, 34, 0.98) 100%);
+color: #6ee7b7;
+font-size: 21px;
+font-weight: 900;
+line-height: 1.2;
+font-variant-numeric: tabular-nums;
+animation: otTotalGlow 1.2s ease-in-out infinite;
+}
+.ot-total-wrap {
+display: inline-flex;
+align-items: center;
+justify-content: flex-end;
+gap: 8px;
+color: #34d399;
+font-weight: 800;
+font-size: 16.8px;
+}
+.net-out-sticker {
+position: relative;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 1.5px 13px;
+border-radius: 9999px;
+border: 1.5px solid #6ee7b7;
+background: linear-gradient(135deg, rgba(6, 78, 59, 0.96) 0%, rgba(2, 44, 34, 0.99) 100%);
+color: #d1fae5;
+font-size: 18.2px;
+font-weight: 900;
+line-height: 1.2;
+font-variant-numeric: tabular-nums;
+animation: netOutFastBlinkGlow 0.52s steps(2, end) infinite;
+}
+@keyframes holidayDotPulse {
+0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.9), 0 0 10px rgba(244, 63, 94, 0.95); }
+50% { opacity: 0.25; transform: scale(0.78); box-shadow: 0 0 0 5px rgba(244, 63, 94, 0), 0 0 3px rgba(244, 63, 94, 0.35); }
+}
+.holiday-blink-dot {
+width: 9px;
+height: 9px;
+border-radius: 9999px;
+background: #f43f5e;
+border: 1.5px solid #0f172a;
+margin-top: 0;
+padding: 0;
+cursor: pointer;
+animation: holidayDotPulse 1.15s ease-in-out infinite;
+}
+@keyframes noteDotPulse {
+0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.95), 0 0 10px rgba(56, 189, 248, 0.95); }
+50% { opacity: 0.25; transform: scale(0.78); box-shadow: 0 0 0 5px rgba(56, 189, 248, 0), 0 0 3px rgba(56, 189, 248, 0.35); }
+}
+.note-glow-dot {
+width: 9px;
+height: 9px;
+border-radius: 9999px;
+background: #38bdf8;
+border: 1.5px solid #0f172a;
+margin-top: 0;
+padding: 0;
+cursor: pointer;
+animation: noteDotPulse 1.15s ease-in-out infinite;
+}
+@keyframes electricArcSpin {
+0% { transform: rotate(0deg); }
+100% { transform: rotate(360deg); }
+}
+.note-border-blink {
+position: relative;
+}
+.note-border-blink::before {
+content: "";
+position: absolute;
+inset: -4px;
+border-radius: 12px;
+padding: 2px;
+background: conic-gradient(
+from 0deg,
+transparent 0deg,
+#38bdf8 22deg,
+#f0f9ff 30deg,
+transparent 44deg,
+transparent 160deg,
+#0ea5e9 180deg,
+#e0f2fe 188deg,
+transparent 202deg,
+transparent 310deg,
+#38bdf8 330deg,
+#f0f9ff 338deg,
+transparent 355deg
+);
+-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+-webkit-mask-composite: xor;
+mask-composite: exclude;
+animation: electricArcSpin 1.1s linear infinite;
+pointer-events: none;
+z-index: 2;
+filter: drop-shadow(0 0 4px #38bdf8);
+}
+.modal-drag-handle {
+cursor: grab;
+touch-action: none;
+user-select: none;
+}
+.modal-drag-handle:active {
+cursor: grabbing;
+}
+.modal-resizable {
+resize: both;
+overflow: auto;
+min-width: 220px;
+min-height: 140px;
+max-width: 96vw;
+max-height: 92vh;
+}
+.modal-scale-bar {
+display: flex;
+align-items: center;
+gap: 6px;
+margin-top: 8px;
+padding: 4px 8px;
+border-radius: 10px;
+border: 1px solid #334155;
+background: rgba(2, 6, 23, 0.85);
+font-size: 10px;
+font-weight: 800;
+color: #cbd5e1;
+touch-action: pan-x;
+}
+.modal-scale-btn {
+width: 22px;
+height: 22px;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+border-radius: 6px;
+border: 1px solid #475569;
+background: #1e293b;
+color: #f8fafc;
+font-size: 12px;
+font-weight: 900;
+line-height: 1;
+cursor: pointer;
+}
+.modal-scale-btn:hover { background: #334155; }
+.modal-scale-range {
+flex: 1;
+min-width: 60px;
+accent-color: #fbbf24;
+cursor: pointer;
+}
+.modal-scale-val {
+min-width: 34px;
+text-align: right;
+color: #fcd34d;
+font-variant-numeric: tabular-nums;
+}
+/* Glowing Shift Supervisor Badges (shown on double click/tap on cycleTitle) */
+.sup-toast-container {
+position: fixed;
+top: 16px;
+left: 50%;
+transform: translateX(-50%);
+z-index: 45;
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: center;
+gap: 6px;
+width: max-content;
+max-width: calc(100vw - 24px);
+pointer-events: none;
+transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.sup-toast-container.sup-toast-exit {
+opacity: 0;
+transform: translate(-50%, -10px) scale(0.96);
+pointer-events: none;
+}
+.sup-glow-badge {
+display: inline-flex;
+align-items: center;
+padding: 4px 15px;
+border-radius: 9999px;
+font-size: 16.5px;
+font-weight: 900;
+line-height: 1.25;
+border: 2px solid rgba(15, 23, 42, 0.75);
+white-space: nowrap;
+animation: supBadgePopIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sup-glow-badge-day {
+background: var(--shift-day-bg, #fde047);
+color: var(--shift-day-fg, #422006);
+border-color: color-mix(in srgb, var(--shift-day-bg, #fde047) 70%, #ffffff);
+box-shadow: 0 0 12px color-mix(in srgb, var(--shift-day-bg, #fde047) 85%, transparent), 0 0 22px color-mix(in srgb, var(--shift-day-bg, #fde047) 45%, transparent);
+}
+.sup-glow-badge-night {
+background: var(--shift-night-bg, #a5b4fc);
+color: var(--shift-night-fg, #1e1b4b);
+border-color: color-mix(in srgb, var(--shift-night-bg, #a5b4fc) 70%, #ffffff);
+box-shadow: 0 0 12px color-mix(in srgb, var(--shift-night-bg, #a5b4fc) 85%, transparent), 0 0 22px color-mix(in srgb, var(--shift-night-bg, #a5b4fc) 45%, transparent);
+}
+@keyframes supBadgePopIn {
+0% { opacity: 0; transform: translateY(6px) scale(0.92); }
+100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* Glowing Net-Out Sticker (shown on double click/tap on #valNetOut) */
+.net-quote-toast {
+position: fixed;
+top: 50%;
+left: 16px;
+transform: translateY(-50%) scale(1);
+z-index: 46;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 8px 18px;
+border-radius: 9999px;
+border: 2px solid #0f172a;
+font-size: 21.6px;
+font-weight: 900;
+line-height: 1.15;
+letter-spacing: -0.01em;
+white-space: nowrap;
+max-width: calc(100vw - 32px);
+pointer-events: none;
+opacity: 1;
+transition: opacity 0.45s ease, transform 0.45s ease;
+animation: supBadgePopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.net-quote-toast.net-quote-exit {
+opacity: 0;
+transform: translateY(calc(-50% - 12px)) scale(0.95);
+}
+</style>
+</head>
+<body class="p-0.5 sm:p-1.5">
+<div class="w-full max-w-none mx-auto space-y-2">
+<!-- Top Bar -->
+<section class="rounded-2xl border-2 border-slate-700 bg-slate-900 p-2 space-y-1.5">
+<div class="flex items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-1.5 min-w-0">
+<button id="btnSaveNow" type="button" class="px-2.5 py-1 rounded-xl border border-emerald-400 bg-emerald-600 text-white text-[10px] font-extrabold hover:bg-emerald-500">บันทึก</button>
+<button id="btnToggleAutoSave" type="button" class="px-2.5 py-1 rounded-xl border border-emerald-500/70 bg-emerald-950/80 text-emerald-200 text-[10px] font-extrabold hover:bg-emerald-900" aria-pressed="true">AutoSave เปิด</button>
+<button id="btnBackupRestore" type="button" class="px-2.5 py-1 rounded-xl border border-sky-700 bg-sky-950 text-sky-200 text-[10px] font-extrabold hover:bg-sky-900">สำรอง/กู้คืน</button>
+<button id="btnResetAll" type="button" class="px-2.5 py-1 rounded-xl border border-amber-700 bg-amber-950 text-amber-200 text-[10px] font-extrabold hover:bg-amber-900 inline-flex items-center gap-1 select-none" title="กดค้างเพื่อปลดล็อกหรือล็อกปุ่มรีเซ็ต"><span id="resetLockIcon">🔒</span><span>รีเซ็ต</span></button>
+<button id="btnShowLoopSection" type="button" class="hidden px-2.5 py-1 rounded-xl border border-amber-500/70 bg-slate-800 text-amber-200 text-[10px] font-extrabold hover:bg-slate-700">แสดง Loop</button>
+</div>
+<div class="text-[10px] text-slate-400 font-bold hidden sm:block shrink-0 ml-auto">เฉพาะ ธ.ค. 2569 – ม.ค. 2571</div>
+</div>
+<nav id="monthTabs" class="flex gap-1 overflow-x-auto pb-0.5" aria-label="เลือกเดือน"></nav>
+<div class="rounded-lg border border-rose-900/70 bg-slate-950/60 px-2 py-1 flex items-center justify-between gap-2 text-[10px]">
+<div class="min-w-0 flex items-center gap-1">
+<span class="font-extrabold text-rose-300 shrink-0">วันหยุด:</span>
+<span id="holidaySummary" class="text-slate-300 truncate">-</span>
+</div>
+</div>
+</section>
+
+<!-- Calendar Grid -->
+<section class="rounded-2xl border-2 border-slate-700 p-1 sm:p-1.5 space-y-1.5" style="background: var(--bg-panel);">
+<div class="flex items-start justify-between gap-2 px-1">
+<div class="flex flex-col items-start gap-1.5 min-w-0">
+<div class="flex flex-wrap items-center gap-2">
+<span id="teamStickerBadge" class="team-c-sticker">Team C</span>
+<h1 id="cycleTitle" class="font-black text-sm sm:text-base text-amber-300 leading-none cursor-pointer select-none" title="ดับเบิลคลิกหรือแตะสองครั้งเพื่อดู Shift Supervisor วันนี้">เงินเดือนธันวาคม พ.ศ. 2569</h1>
+</div>
+<div id="supGlowToastContainer" class="sup-toast-container hidden" aria-live="polite"></div>
+<div id="cycleSubtitle" class="text-[11px] font-bold text-slate-300">21-30 พ.ย. , 1-20 ธ.ค. • กะ C</div>
+<div class="flex flex-wrap items-center gap-2 max-w-full">
+<button id="btnWorkPacking" type="button" class="work-packing-sticker" title="แตะเพื่อแก้ไขข้อมูลงานค้าง">
+<span class="work-packing-title">Work packing</span>
+<span id="workPackingText" class="work-packing-body">แตะเพื่อบันทึกงานค้าง...</span>
+</button>
+<button id="btnToggleSup" type="button" class="px-2.5 py-1 rounded-xl border border-sky-700 bg-sky-950 text-sky-200 text-[10px] font-extrabold hover:bg-sky-900 shrink-0" aria-pressed="true">Sup. เปิด</button>
+<button id="btnToggleOffBadge" type="button" class="px-2.5 py-1 rounded-xl border border-emerald-700 bg-emerald-950 text-emerald-200 text-[10px] font-extrabold hover:bg-emerald-900 shrink-0" aria-pressed="false">O·กะ ปิด</button>
+<button id="btnCycleGroup" type="button" class="shift-group-glow px-2.5 py-1 rounded-xl border border-amber-400/80 bg-amber-950/85 text-amber-200 text-[10px] font-extrabold hover:bg-amber-900 shrink-0" title="สลับกะหลัก A / B / C (ข้อมูลแต่ละกะแยกกัน)">กะ C</button>
+<span id="monthSwipeBadge" class="month-swipe-badge hidden" aria-live="polite"></span>
+</div>
+</div>
+<button id="btnProfileAvatar" type="button" class="group relative flex items-center justify-center p-0.5 rounded-2xl border-2 border-emerald-400 bg-emerald-950 hover:border-emerald-300 transition overflow-hidden profile-avatar-glow shrink-0" title="แตะเพื่อเปลี่ยนรูปโปรไฟล์" aria-label="เปลี่ยนรูปโปรไฟล์">
+<img id="profileAvatarImg" src="https://placehold.co/192x192/0f172a/fbbf24?text=C" alt="รูปโปรไฟล์" class="w-[115px] h-[115px] sm:w-[144px] sm:h-[144px] rounded-xl object-cover" onerror="this.onerror=null;this.src='https://placehold.co/192x192/0f172a/fbbf24?text=C';" />
+</button>
+</div>
+<div class="calendar-stage">
+<div id="calendarGrid" class="calendar-grid-resizable grid grid-cols-7 gap-0.5 sm:gap-1"></div>
+</div>
+</section>
+
+<!-- Shift Loop Configurator -->
+<section id="loopSection" class="rounded-2xl border-2 border-slate-700 bg-slate-900 p-3 space-y-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h2 class="text-sm font-black text-amber-300">ตั้งค่า Loop กะอัตโนมัติ (A / B / C • 18 ช่อง)</h2>
+<p id="loopHelperText" class="text-[11px] text-slate-400">แตะแต่ละช่อง (6 ช่อง/แถว × 3 ชั้น) เพื่อสลับ D / N / O แล้วเลือกวันเริ่มต้นรัน Loop</p>
+</div>
+<div id="loopControlsBar" class="flex flex-wrap items-center gap-1.5">
+<button id="btnToggleLoopLock" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-extrabold border border-amber-500/60" aria-pressed="false">ล็อคตาราง</button>
+<button id="btnToggleLoopCollapse" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-extrabold border border-slate-600" aria-expanded="true">ย่อตาราง</button>
+<label class="loop-editable-control flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+<span>เริ่มจากวัน:</span>
+<input id="loopStartDateInput" type="date" class="rounded-lg border border-slate-600 bg-slate-950 text-amber-200 px-2 py-1 text-xs font-bold" />
+</label>
+<button id="btnResetLoopDefault" type="button" class="loop-editable-control px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-extrabold border border-slate-600">ค่าเริ่มต้น</button>
+<button id="btnApplyLoopToCycle" type="button" class="loop-editable-control px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border border-emerald-400">ใช้ Loop กับรอบนี้</button>
+</div>
+</div>
+
+<div id="loopCollapsibleBody" class="space-y-1.5">
+<div id="loopMatrixGrid" class="space-y-1.5"></div>
+</div>
+</section>
+
+<!-- Summary Cards -->
+<section class="rounded-xl border border-slate-700 bg-slate-900 p-2.5 space-y-2">
+<div class="finance-group">
+<button type="button" data-finance="dailyRate" class="finance-btn card-box bg-slate-800 text-orange-300 hover:bg-slate-700 transition">
+<span class="text-xs font-bold text-slate-300">OT 1.5/ชม. <strong id="valOt15Rate" class="text-sm font-black text-orange-300">฿0.00</strong></span>
+</button>
+<button type="button" data-finance="dailyRate" class="finance-btn card-box bg-slate-800 text-orange-300 hover:bg-slate-700 transition">
+<span class="text-xs font-bold text-slate-300">OT 3/ชม. <strong id="valOt3Rate" class="text-sm font-black text-orange-300">฿0.00</strong></span>
+</button>
+</div>
+
+<div class="finance-group">
+<button type="button" data-finance="baseSalary" class="finance-btn card-box bg-slate-800 text-sky-300 hover:bg-slate-700 transition">
+<span class="text-xs font-bold text-slate-300">เงินเดือน <strong id="valBaseSalary" class="text-sm font-black text-sky-300">฿12,183</strong></span>
+</button>
+<button type="button" data-finance="fuel" class="finance-btn card-box bg-slate-800 text-sky-300 hover:bg-slate-700 transition">
+<span class="text-xs font-bold text-slate-300">น้ำมัน <strong id="valFuel" class="text-sm font-black text-sky-300">฿644</strong></span>
+</button>
+<button type="button" data-finance="house" class="finance-btn card-box bg-slate-800 text-sky-300 hover:bg-slate-700 transition">
+<span class="text-xs font-bold text-slate-300">ค่าบ้าน <strong id="valHouse" class="text-sm font-black text-sky-300">฿634</strong></span>
+</button>
+<div class="card-box bg-sky-900/80 text-cyan-200 border-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.28)]">
+<span class="text-xs font-bold text-sky-200/95">ราคารวม <strong id="valTotalPrice" class="text-sm font-black text-cyan-200">฿13,461.00</strong></span>
+</div>
+<span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200/90">ราคาทาสต่อเดือน <strong id="valNetOut" class="net-out-sticker cursor-pointer select-none" title="ดับเบิลคลิกหรือแตะสองครั้ง">฿0.00</strong></span>
+</div>
+
+<div class="finance-group">
+<div class="card-box bg-slate-800 text-slate-100">
+<span class="text-xs font-bold text-slate-300">วัน <strong id="valWorkRestDays" class="text-sm font-black text-slate-100">0/0</strong></span>
+</div>
+<button type="button" data-finance="shiftAllowance" class="finance-btn card-box bg-slate-800 text-slate-100 hover:bg-slate-700">
+<span class="text-xs font-bold text-slate-300">ค่ากะ <strong id="valShiftAllowance" class="text-sm font-black text-slate-100">฿400</strong></span>
+</button>
+<button type="button" data-finance="diligence" class="finance-btn card-box bg-slate-800 text-slate-100 hover:bg-slate-700">
+<span class="text-xs font-bold text-slate-300">เบี้ยขยัน <strong id="valDiligence" class="text-sm font-black text-slate-100">฿500</strong></span>
+</button>
+<button type="button" data-finance="fund5" class="finance-btn card-box bg-rose-950/60 border-rose-800 hover:bg-rose-900/60">
+<span class="text-xs font-bold text-rose-300">กองทุน <span id="valFundPercentLabel">5%</span> <strong id="valFund5" class="text-sm font-black text-rose-200">609.15</strong></span>
+</button>
+<button type="button" data-finance="dailyRate" class="finance-btn card-box bg-lime-950/70 text-lime-300 border-lime-700 hover:bg-lime-900/70 transition">
+<span class="text-xs font-bold text-lime-200/90">ราคาทาสต่อวัน <strong id="valDailyRate" class="text-sm font-black text-lime-300">448.70</strong></span>
+</button>
+</div>
+</section>
+
+<!-- Daily OT Breakdown Table -->
+<section class="rounded-2xl border-2 border-slate-700 bg-slate-900 p-3 space-y-2">
+<div class="flex flex-wrap items-start justify-between gap-2">
+<div class="text-[12px] font-bold text-slate-300 tracking-wide">ตารางแยกชั่วโมง OT รายวัน</div>
+</div>
+
+<div class="overflow-x-auto max-h-64 border border-slate-700 rounded-xl">
+<table class="w-full text-[11px] text-left border-collapse text-slate-200">
+<thead class="bg-slate-800 text-slate-100 sticky top-0">
+<tr>
+<th class="px-2 py-1.5">วันที่</th>
+<th class="px-2 py-1.5">กะ</th>
+<th class="px-2 py-1.5 text-right">ชม. ปกติ</th>
+<th class="px-2 py-1.5 text-right">OT 1.5 (ชม.)</th>
+<th class="px-2 py-1.5 text-right">OT 3 (ชม.)</th>
+<th class="px-2 py-1.5 text-right">เงิน OT 1.5</th>
+<th class="px-2 py-1.5 text-right">เงิน OT 3</th>
+<th class="px-2 py-1.5 text-right">รวมเงิน OT</th>
+</tr>
+</thead>
+<tbody id="otBreakdownBody" class="divide-y divide-slate-800"></tbody>
+</table>
+</div>
+</section>
+
+<!-- Bottom Bar -->
+<section class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+<div id="bottomCycleLabel" class="sm:col-span-2 card-box bg-slate-800 text-amber-300 border-slate-600 px-4 py-2.5 text-center font-black text-sm sm:text-base">
+เงินเดือนธันวาคม • 21-30 พ.ย. , 1-20 ธ.ค.
+</div>
+<button id="btnCopySummary" type="button" class="card-box bg-indigo-700 text-white border-indigo-500 px-4 py-2.5 font-extrabold hover:bg-indigo-600">คัดลอกสรุป</button>
+</section>
+</div>
+
+<!-- Day Edit Modal -->
+<div id="editModal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-md rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center justify-between">
+<h3 id="editModalTitle" class="font-extrabold text-base">แก้ไขวันที่</h3>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700">เซฟอัตโนมัติแล้ว</span>
+<button id="btnCloseEditModal" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold hover:bg-slate-700">✕</button>
+</div>
+</div>
+
+<div class="grid grid-cols-3 gap-2">
+<button type="button" data-shift="D" class="shift-pick py-2 rounded-xl shift-D font-black text-sm border border-slate-900">D เช้า</button>
+<button type="button" data-shift="N" class="shift-pick py-2 rounded-xl shift-N font-black text-sm border border-slate-900">N ดึก</button>
+<button type="button" data-shift="O" class="shift-pick py-2 rounded-xl shift-O font-black text-sm border border-slate-900">O หยุด</button>
+</div>
+
+<div id="offShiftModeRow" class="hidden rounded-xl border border-indigo-700/70 bg-slate-950/70 p-2 space-y-1.5 text-xs">
+<div class="flex items-center justify-between">
+<span class="font-extrabold text-indigo-200">ประเภทวันหยุด (O) สำหรับคำนวณค่ากะ</span>
+<span class="text-[10px] text-slate-400">ดึก = นับค่ากะ</span>
+</div>
+<div class="grid grid-cols-3 gap-1.5">
+<button type="button" data-off-mode="auto" class="off-mode-pick py-1.5 rounded-lg bg-slate-800 text-slate-200 font-extrabold border border-slate-600">อัตโนมัติ</button>
+<button type="button" data-off-mode="N" class="off-mode-pick py-1.5 rounded-lg shift-N font-extrabold border border-slate-900">อ๊อฟกะดึก</button>
+<button type="button" data-off-mode="D" class="off-mode-pick py-1.5 rounded-lg shift-D font-extrabold border border-slate-900">อ๊อฟกะเช้า</button>
+</div>
+</div>
+
+<div class="grid grid-cols-3 gap-2 text-xs">
+<label class="space-y-1">
+<span class="block text-slate-300 font-bold">ชม. ปกติ</span>
+<input id="inputNormalHours" type="number" step="0.5" min="0" class="w-full rounded-xl border border-slate-600 bg-slate-800 text-white px-2.5 py-1.5 font-bold" />
+<div class="flex flex-wrap gap-1 pt-0.5">
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputNormalHours" data-hour-val="1.5">1.5</button>
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputNormalHours" data-hour-val="8">8</button>
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputNormalHours" data-hour-val="3">3</button>
+</div>
+<div class="pt-3">
+<button type="button" class="hour-preset w-full px-1.5 py-0.5 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/70 text-[10px] font-extrabold" data-hour-target="inputNormalHours" data-hour-val="0" title="ลบเป็น 0">ลบ</button>
+</div>
+</label>
+<label class="space-y-1">
+<span class="block text-slate-300 font-bold">OT 1.5</span>
+<input id="inputOt15" type="number" step="0.5" min="0" class="w-full rounded-xl border border-slate-600 bg-slate-800 text-white px-2.5 py-1.5 font-bold" />
+<div class="flex flex-wrap gap-1 pt-0.5">
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-orange-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputOt15" data-hour-val="1.5">1.5</button>
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-orange-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputOt15" data-hour-val="8">8</button>
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-orange-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputOt15" data-hour-val="3">3</button>
+</div>
+<div class="pt-3">
+<button type="button" class="hour-preset w-full px-1.5 py-0.5 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/70 text-[10px] font-extrabold" data-hour-target="inputOt15" data-hour-val="0" title="ลบเป็น 0">ลบ</button>
+</div>
+</label>
+<label class="space-y-1">
+<span class="block text-slate-300 font-bold">OT 3</span>
+<input id="inputOt3" type="number" step="0.5" min="0" class="w-full rounded-xl border border-slate-600 bg-slate-800 text-white px-2.5 py-1.5 font-bold" />
+<div class="flex flex-wrap gap-1 pt-0.5">
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputOt3" data-hour-val="1.5">1.5</button>
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputOt3" data-hour-val="8">8</button>
+<button type="button" class="hour-preset px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-200 border border-slate-600 text-[10px] font-extrabold" data-hour-target="inputOt3" data-hour-val="3">3</button>
+</div>
+<div class="pt-3">
+<button type="button" class="hour-preset w-full px-1.5 py-0.5 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/70 text-[10px] font-extrabold" data-hour-target="inputOt3" data-hour-val="0" title="ลบเป็น 0">ลบ</button>
+</div>
+</label>
+</div>
+
+<div class="rounded-xl border border-slate-700 bg-slate-950/60 p-2.5 space-y-2 text-xs">
+<div class="flex items-center justify-between">
+<span class="font-extrabold text-amber-300">หมายเลขกะ Supervisor</span>
+<button id="btnResetSupLabel" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px] font-bold hover:bg-slate-700">คืนค่าอัตโนมัติ</button>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div class="space-y-1">
+<label for="inputDSup" class="block text-slate-400 font-bold">Sup. เช้า (D)</label>
+<input id="inputDSup" type="text" class="w-full rounded-lg border border-slate-600 bg-slate-800 text-white px-2 py-1 font-bold" />
+<div class="flex flex-wrap gap-1">
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputDSup" data-sup-val="1D">1D</button>
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputDSup" data-sup-val="2D">2D</button>
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputDSup" data-sup-val="3D">3D</button>
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputDSup" data-sup-val="4D">4D</button>
+</div>
+</div>
+<div class="space-y-1">
+<label for="inputNSup" class="block text-slate-400 font-bold">Sup. ดึก (N)</label>
+<input id="inputNSup" type="text" class="w-full rounded-lg border border-slate-600 bg-slate-800 text-white px-2 py-1 font-bold" />
+<div class="flex flex-wrap gap-1">
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputNSup" data-sup-val="1N">1N</button>
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputNSup" data-sup-val="2N">2N</button>
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputNSup" data-sup-val="3N">3N</button>
+<button type="button" class="sup-preset px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-extrabold" data-sup-target="inputNSup" data-sup-val="4N">4N</button>
+</div>
+</div>
+</div>
+</div>
+
+<button id="btnToggleHolidayStatus" type="button" class="w-full py-2 rounded-xl border border-rose-800 bg-rose-950/70 text-rose-200 font-bold text-sm">ตั้งเป็นวันหยุด</button>
+
+<label class="block space-y-1 text-xs">
+<span class="block text-sky-300 font-bold">หมายเหตุประจำวัน</span>
+<textarea id="inputDayNote" rows="2" maxlength="160" placeholder="พิมพ์หมายเหตุของวันนี้..." class="w-full rounded-xl border border-sky-700/70 bg-slate-950 text-sky-100 px-2.5 py-1.5 font-bold focus:outline-none focus:border-sky-400"></textarea>
+</label>
+
+<div class="flex justify-end gap-2">
+<button id="btnSaveEditModal" type="button" class="px-5 py-2 rounded-xl border border-lime-500 bg-lime-600 text-white font-extrabold hover:bg-lime-500">บันทึก</button>
+</div>
+</div>
+</div>
+
+<!-- Finance Edit Modal -->
+<div id="financeModal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-sm rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center justify-between">
+<h3 id="financeModalTitle" class="font-extrabold text-base">แก้ไขตัวเลข</h3>
+<button id="btnCloseFinanceModal" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold hover:bg-slate-700">✕</button>
+</div>
+<div id="fundPercentRow" class="hidden space-y-1 text-xs">
+<label for="financeFundPercentInput" class="block text-rose-300 font-bold">เปอร์เซ็นต์กองทุน (%)</label>
+<input id="financeFundPercentInput" type="number" step="0.1" min="0" max="100" class="w-full rounded-xl border border-rose-700/70 bg-slate-950 text-rose-200 px-3 py-2 font-bold" />
+</div>
+<div id="shiftRateRow" class="hidden space-y-1 text-xs">
+<div class="flex items-center justify-between">
+<label for="financeShiftRateInput" class="block text-indigo-300 font-bold">ค่ากะดึกต่อวัน (บาท/วัน)</label>
+<button id="btnResetShiftAuto" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px] font-extrabold hover:bg-slate-700">คำนวณอัตโนมัติ</button>
+</div>
+<input id="financeShiftRateInput" type="number" step="1" min="0" class="w-full rounded-xl border border-indigo-700/70 bg-slate-950 text-indigo-200 px-3 py-2 font-bold" />
+<div id="shiftCalcHint" class="text-[10px] text-slate-400 font-bold"></div>
+</div>
+<input id="financeInput" type="number" step="0.01" class="w-full rounded-xl border border-slate-600 bg-slate-800 text-white px-3 py-2 font-bold" />
+<div id="holidayOffColorRow" class="hidden rounded-xl border border-slate-700 bg-slate-950/70 p-2.5 space-y-2 text-xs">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<span class="font-extrabold text-amber-300">สีช่องรายวัน (เช้า / ดึก / อ๊อฟ) ใช้ทุกตาราง</span>
+<div class="flex items-center gap-1.5">
+<button type="button" id="btnPresetOffDayMint" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-500/70 text-[10px] font-extrabold hover:bg-emerald-900 inline-flex items-center gap-1" title="ใช้สีเขียวอ่อนมาตรฐานของวันอ๊อฟเช้า (#bbf7d0)">
+<span class="inline-block w-2.5 h-2.5 rounded-full border border-slate-950" style="background:#bbf7d0;"></span>
+O·เช้ามาตรฐาน
+</button>
+<button id="btnResetHolidayOffColors" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px] font-bold hover:bg-slate-700">ค่าเริ่มต้น</button>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<label class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-bold text-amber-200">
+<span>กะเช้า (D)</span>
+<input id="shiftDayColorInput" type="color" value="#fde047" class="w-8 h-6 rounded border-0 bg-transparent cursor-pointer" />
+</label>
+<label class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-bold text-indigo-200">
+<span>กะดึก (N)</span>
+<input id="shiftNightColorInput" type="color" value="#a5b4fc" class="w-8 h-6 rounded border-0 bg-transparent cursor-pointer" />
+</label>
+<label class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-bold text-indigo-200">
+<span>O·ดึก</span>
+<input id="holidayOffNightColorInput" type="color" value="#4338ca" class="w-8 h-6 rounded border-0 bg-transparent cursor-pointer" />
+</label>
+<label class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-bold text-emerald-200">
+<span>O·เช้า</span>
+<input id="holidayOffDayColorInput" type="color" value="#bbf7d0" class="w-8 h-6 rounded border-0 bg-transparent cursor-pointer" />
+</label>
+</div>
+</div>
+<div class="flex justify-end gap-2">
+<button id="btnSaveFinanceModal" type="button" class="px-4 py-2 rounded-xl border border-lime-500 bg-lime-600 text-white font-extrabold hover:bg-lime-500">บันทึก</button>
+</div>
+</div>
+</div>
+
+<!-- Backup / Restore Modal -->
+<div id="backupModal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-lg rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center justify-between">
+<h3 class="font-extrabold text-base">สำรอง / กู้คืนข้อมูล (JSON)</h3>
+<button id="btnCloseBackupModal" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold hover:bg-slate-700">✕</button>
+</div>
+<textarea id="backupTextarea" rows="7" class="w-full rounded-xl border border-slate-600 bg-slate-950 text-slate-200 p-2.5 text-xs font-mono"></textarea>
+<div class="flex justify-end gap-2">
+<button id="btnCopyBackupJson" type="button" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-extrabold hover:bg-slate-700">คัดลอก JSON</button>
+<button id="btnApplyBackupJson" type="button" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-extrabold hover:bg-sky-500">กู้คืนข้อมูล</button>
+</div>
+</div>
+</div>
+
+<div id="toastBanner" class="hidden fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border-2 border-slate-900 bg-slate-900 text-white px-4 py-2.5 text-sm font-bold shadow-lg" role="status" aria-live="polite"></div>
+<div id="netQuoteToast" class="net-quote-toast hidden" aria-live="polite">ทำมาก ทำน้อย ก็ได้เท่าเก่า อย่าบ่น..?</div>
+
+<!-- Work Packing Edit Modal -->
+<div id="workPackingModal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-sm rounded-2xl border-2 border-orange-400/80 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-400 shadow-[0_0_8px_#fb923c]"></span>
+<h3 class="font-extrabold text-sm text-orange-300">Work packing (งานค้าง)</h3>
+</div>
+<button id="btnCloseWorkPackingModal" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700">✕</button>
+</div>
+<textarea id="workPackingInput" rows="4" maxlength="240" placeholder="พิมพ์รายละเอียดงานค้าง..." class="w-full rounded-xl border border-slate-600 bg-slate-950 text-white p-2.5 text-xs font-bold focus:outline-none focus:border-orange-400"></textarea>
+<div class="flex items-center justify-between gap-2">
+<button id="btnClearWorkPacking" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">ล้างข้อความ</button>
+<button id="btnSaveWorkPackingModal" type="button" class="px-4 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-extrabold">บันทึก</button>
+</div>
+</div>
+</div>
+
+<!-- Holiday Info Popup Modal -->
+<div id="holidayPopupModal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-xs rounded-2xl border-2 border-rose-500/80 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+<h3 class="font-extrabold text-sm text-rose-300">วันนักขัตฤกษ์</h3>
+</div>
+<button id="btnCloseHolidayPopup" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700">✕</button>
+</div>
+<div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-1">
+<div id="holidayPopupDate" class="text-xs font-bold text-amber-300">-</div>
+<div id="holidayPopupName" class="text-base font-black text-white">-</div>
+</div>
+<div class="flex justify-end">
+<button id="btnOkHolidayPopup" type="button" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">ปิด</button>
+</div>
+</div>
+</div>
+
+<!-- Note Info Popup Modal -->
+<div id="notePopupModal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-xs rounded-2xl border-2 border-sky-400/80 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+<h3 class="font-extrabold text-sm text-sky-300">หมายเหตุประจำวัน</h3>
+</div>
+<button id="btnCloseNotePopup" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700">✕</button>
+</div>
+<div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-1">
+<div id="notePopupDate" class="text-xs font-bold text-amber-300">-</div>
+<div id="notePopupText" class="text-sm font-bold text-sky-100 whitespace-pre-wrap break-words">-</div>
+</div>
+<div class="flex justify-end gap-2">
+<button id="btnEditNoteFromPopup" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-200 text-xs font-extrabold border border-sky-700/70">แก้ไข</button>
+<button id="btnOkNotePopup" type="button" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold">ปิด</button>
+</div>
+</div>
+</div>
+
+<!-- Profile Edit Modal -->
+<div id="profileModal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-sm rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center justify-between">
+<h3 class="font-extrabold text-base">เปลี่ยนรูปและโปรไฟล์</h3>
+<button id="btnCloseProfileModal" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold hover:bg-slate-700">✕</button>
+</div>
+<div class="flex flex-col items-center gap-2 py-1">
+<div id="profileCropBox" class="relative w-32 h-32 rounded-2xl overflow-hidden border-2 border-amber-400 bg-slate-950 cursor-grab active:cursor-grabbing touch-none select-none">
+<img id="profilePreviewImg" src="https://placehold.co/128x128/0f172a/fbbf24?text=C" alt="ตัวอย่างรูปโปรไฟล์" class="w-full h-full object-cover pointer-events-none origin-center" onerror="this.onerror=null;this.src='https://placehold.co/128x128/0f172a/fbbf24?text=C';" />
+</div>
+<div class="text-[10px] text-slate-400 font-bold">ลากนิ้ว/เมาส์เพื่อขยับ • ปรับซูมด้านล่าง</div>
+<div class="w-full flex items-center gap-2 px-1">
+<span class="text-[10px] text-slate-400 font-bold shrink-0">ซูม</span>
+<input id="profileZoomRange" type="range" min="1" max="2.5" step="0.05" value="1" class="w-full accent-amber-400" />
+<span id="profileZoomValue" class="text-[10px] text-amber-300 font-extrabold w-10 text-right">1.00x</span>
+</div>
+
+<label class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold cursor-pointer">
+เลือกรูปจากเครื่อง
+<input id="profileFileInput" type="file" accept="image/*" class="hidden" />
+</label>
+</div>
+<label class="block space-y-1 text-xs">
+<span class="text-slate-300 font-bold">ชื่อที่แสดง</span>
+<input id="profileNameInput" type="text" maxlength="24" placeholder="เช่น Team C หรือ ชื่อของคุณ" class="w-full rounded-xl border border-slate-600 bg-slate-800 text-white px-3 py-2 font-bold" />
+</label>
+<div class="flex items-center justify-between gap-2 pt-1">
+<button id="btnResetProfile" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">ลบรูป</button>
+<button id="btnSaveProfileModal" type="button" class="px-5 py-2 rounded-xl border border-lime-500 bg-lime-600 text-white text-xs font-extrabold hover:bg-lime-500">บันทึกโปรไฟล์</button>
+</div>
+</div>
+</div>
+
+<!-- Unsaved Changes Confirm Modal -->
+<div id="unsavedConfirmModal" class="hidden fixed inset-0 z-[60] pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-xs rounded-2xl border-2 border-amber-400/80 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center gap-2">
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+<h3 class="font-extrabold text-sm text-amber-300">มีการแก้ไขที่ยังไม่ได้บันทึก</h3>
+</div>
+<p class="text-xs text-slate-300 leading-relaxed">ต้องการบันทึกการเปลี่ยนแปลงก่อนปิดหน้าต่างนี้หรือไม่?</p>
+<div class="flex items-center justify-end gap-2 pt-1">
+<button id="btnDiscardUnsaved" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-200 text-xs font-extrabold border border-rose-700/60">ไม่บันทึก</button>
+<button id="btnSaveUnsaved" type="button" class="px-4 py-1.5 rounded-xl bg-lime-600 hover:bg-lime-500 text-white text-xs font-extrabold border border-lime-400">บันทึก</button>
+</div>
+</div>
+</div>
+
+<!-- Reset Lock / Confirm Modal (Yes / No) -->
+<div id="resetConfirmModal" class="hidden fixed inset-0 z-[65] pointer-events-none flex items-center justify-center p-4">
+<div class="pointer-events-auto w-full max-w-xs rounded-2xl border-2 border-amber-500/80 bg-slate-900 text-slate-100 p-4 space-y-3 shadow-2xl">
+<div class="flex items-center gap-2">
+<span id="resetConfirmIcon" class="text-base leading-none">🔒</span>
+<h3 id="resetConfirmTitle" class="font-extrabold text-sm text-amber-300">ยืนยัน</h3>
+</div>
+<p id="resetConfirmMessage" class="text-xs text-slate-300 leading-relaxed">-</p>
+<div class="flex items-center justify-end gap-2 pt-1">
+<button id="btnResetConfirmNo" type="button" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold border border-slate-600">No</button>
+<button id="btnResetConfirmYes" type="button" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold border border-amber-300">Yes</button>
+</div>
+</div>
+</div>
+
+<script>
+(function () {
+const STORAGE_KEY = 'shift_calc_clean_2569_2570_v2';
+
+const ALLOWED_CYCLES = [
+{ yearBE: 2569, monthIndex: 11, short: 'ธ.ค.69', full: 'ธันวาคม' },
+{ yearBE: 2570, monthIndex: 0, short: 'ม.ค.70', full: 'มกราคม' },
+{ yearBE: 2570, monthIndex: 1, short: 'ก.พ.70', full: 'กุมภาพันธ์' },
+{ yearBE: 2570, monthIndex: 2, short: 'มี.ค.70', full: 'มีนาคม' },
+{ yearBE: 2570, monthIndex: 3, short: 'เม.ย.70', full: 'เมษายน' },
+{ yearBE: 2570, monthIndex: 4, short: 'พ.ค.70', full: 'พฤษภาคม' },
+{ yearBE: 2570, monthIndex: 5, short: 'มิ.ย.70', full: 'มิถุนายน' },
+{ yearBE: 2570, monthIndex: 6, short: 'ก.ค.70', full: 'กรกฎาคม' },
+{ yearBE: 2570, monthIndex: 7, short: 'ส.ค.70', full: 'สิงหาคม' },
+{ yearBE: 2570, monthIndex: 8, short: 'ก.ย.70', full: 'กันยายน' },
+{ yearBE: 2570, monthIndex: 9, short: 'ต.ค.70', full: 'ตุลาคม' },
+{ yearBE: 2570, monthIndex: 10, short: 'พ.ย.70', full: 'พฤศจิกายน' },
+{ yearBE: 2570, monthIndex: 11, short: 'ธ.ค.70', full: 'ธันวาคม' },
+{ yearBE: 2571, monthIndex: 0, short: 'ม.ค.71', full: 'มกราคม' }
+];
+
+const MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const WEEKDAYS_TH_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const WEEKDAYS_BADGE_SHORT = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const MONTH_TAG_STYLES = {
+10: 'background:#fed7aa;color:#7c2d12;border-color:#c2410c;',
+11: 'background:#bae6fd;color:#0c4a6e;border-color:#0284c7;',
+0: 'background:#ddd6fe;color:#4c1d95;border-color:#7c3aed;',
+1: 'background:#fbcfe8;color:#831843;border-color:#db2777;',
+2: 'background:#99f6e4;color:#134e4a;border-color:#0d9488;',
+3: 'background:#fef08a;color:#713f12;border-color:#ca8a04;',
+4: 'background:#bbf7d0;color:#14532d;border-color:#16a34a;',
+5: 'background:#fde68a;color:#78350f;border-color:#d97706;',
+6: 'background:#bfdbfe;color:#1e3a8a;border-color:#2563eb;',
+7: 'background:#fecdd3;color:#881337;border-color:#e11d48;',
+8: 'background:#e9d5ff;color:#581c87;border-color:#9333ea;',
+9: 'background:#fed7aa;color:#7c2d12;border-color:#ea580c;'
+};
+
+const MONTH_SWIPE_THEMES = {
+10: { bg: '#fed7aa', fg: '#7c2d12', border: '#ea580c', glow: 'rgba(251, 146, 60, 0.85)' },
+11: { bg: '#bae6fd', fg: '#0c4a6e', border: '#38bdf8', glow: 'rgba(56, 189, 248, 0.85)' },
+0: { bg: '#ddd6fe', fg: '#4c1d95', border: '#a78bfa', glow: 'rgba(167, 139, 250, 0.85)' },
+1: { bg: '#fbcfe8', fg: '#831843', border: '#f472b6', glow: 'rgba(244, 114, 182, 0.9)' },
+2: { bg: '#99f6e4', fg: '#134e4a', border: '#2dd4bf', glow: 'rgba(45, 212, 191, 0.85)' },
+3: { bg: '#fef08a', fg: '#713f12', border: '#facc15', glow: 'rgba(250, 204, 21, 0.85)' },
+4: { bg: '#bbf7d0', fg: '#14532d', border: '#4ade80', glow: 'rgba(74, 222, 128, 0.85)' },
+5: { bg: '#fde68a', fg: '#78350f', border: '#fbbf24', glow: 'rgba(251, 191, 36, 0.85)' },
+6: { bg: '#bfdbfe', fg: '#1e3a8a', border: '#60a5fa', glow: 'rgba(96, 165, 250, 0.85)' },
+7: { bg: '#fecdd3', fg: '#881337', border: '#fb7185', glow: 'rgba(251, 113, 133, 0.85)' },
+8: { bg: '#e9d5ff', fg: '#581c87', border: '#c084fc', glow: 'rgba(192, 132, 252, 0.85)' },
+9: { bg: '#fed7aa', fg: '#7c2d12', border: '#fb923c', glow: 'rgba(251, 146, 60, 0.85)' }
+};
+
+const SHIFT_PATTERN = ['D', 'D', 'N', 'N', 'O', 'O'];
+const ANCHOR_UTC_DAY = Math.floor(Date.UTC(2026, 11, 23) / 86400000);
+const GROUP_BASE_INDEX = { C: 4, A: 0, B: 2 };
+
+const SUP_SCHEDULE_14 = {
+1: ['O', 'O', 'N', 'N', 'O', 'O', 'O', 'D', 'D', 'O', 'O', 'N', 'N', 'N'],
+2: ['O', 'O', 'D', 'D', 'O', 'O', 'O', 'N', 'N', 'O', 'O', 'D', 'D', 'D'],
+3: ['D', 'D', 'O', 'O', 'N', 'N', 'N', 'O', 'O', 'D', 'D', 'O', 'O', 'O'],
+4: ['N', 'N', 'O', 'O', 'D', 'D', 'D', 'O', 'O', 'N', 'N', 'O', 'O', 'O']
+};
+const SUP_ANCHOR_UTC = Math.floor(Date.UTC(2026, 11, 22) / 86400000);
+const SUP_COLOR_CYCLE = ['shift-D', 'shift-N', 'shift-OR', 'shift-O'];
+
+const DEFAULT_HOLIDAYS = {
+'2026-12-05': 'วันพ่อแห่งชาติ',
+'2026-12-07': 'ชดเชยวันพ่อ',
+'2026-12-10': 'วันรัฐธรรมนูญ',
+'2026-12-31': 'วันสิ้นปี',
+'2027-01-01': 'วันขึ้นปีใหม่',
+'2027-04-06': 'วันจักรี',
+'2027-04-13': 'วันสงกรานต์',
+'2027-04-14': 'วันสงกรานต์',
+'2027-04-15': 'วันสงกรานต์',
+'2027-05-01': 'วันแรงงานแห่งชาติ',
+'2027-05-04': 'วันฉัตรมงคล',
+'2027-06-03': 'วันเฉลิมพระชนมพรรษาสมเด็จพระบรมราชินี',
+'2027-07-20': 'วันอาสาฬหบูชา',
+'2027-07-28': 'วันเฉลิมพระชนมพรรษา ร.10',
+'2027-08-12': 'วันแม่แห่งชาติ',
+'2027-10-13': 'วันนวมินทรมหาราช',
+'2027-10-23': 'วันปิยมหาราช',
+'2027-12-06': 'ชดเชยวันพ่อแห่งชาติ',
+'2027-12-10': 'วันรัฐธรรมนูญ',
+'2027-12-31': 'วันสิ้นปี',
+'2028-01-01': 'วันขึ้นปีใหม่',
+'2028-01-03': 'ชดเชยวันขึ้นปีใหม่'
+};
+
+const SPECIAL_OT_BY_DATE = {
+'2026-11-29': { ot15: 8, ot3: 3 },
+'2026-12-05': { ot15: 8, ot3: 3 },
+'2026-12-29': { ot15: 8, ot3: 3 },
+'2027-01-01': { ot15: 8, ot3: 3 },
+'2027-04-13': { ot15: 8, ot3: 3 },
+'2027-04-14': { ot15: 8, ot3: 3 },
+'2027-04-15': { ot15: 8, ot3: 3 },
+'2027-05-01': { ot15: 8, ot3: 3 },
+'2027-12-31': { ot15: 8, ot3: 3 },
+'2028-01-01': { ot15: 8, ot3: 3 }
+};
+
+const FINANCE_LABELS = {
+dailyRate: 'ราคารายวัน (เว้นว่าง = ราคารวม ÷ 30)',
+baseSalary: 'เงินเดือน',
+fuel: 'น้ำมัน',
+house: 'ค่าบ้าน',
+shiftAllowance: 'ค่ากะ (อัตโนมัติจากช่องกะดึก/อ๊อฟกะดึก)',
+diligence: 'เบี้ยขยัน',
+fund5: 'กองทุน 5%'
+};
+
+const createDefaultLoopConfig = () => ({
+startDate: '2026-12-23',
+collapsed: true,
+locked: false,
+patterns: {
+A: ['D', 'D', 'N', 'N', 'O', 'O'],
+B: ['N', 'N', 'O', 'O', 'D', 'D'],
+C: ['O', 'O', 'D', 'D', 'N', 'N']
+}
+});
+
+const state = {
+yearBE: 2569,
+monthIndex: 11,
+activeGroup: 'C',
+showSup: true,
+showOffBadge: false,
+autoSave: true,
+editingDateKey: null,
+editingFinanceKey: null,
+draftShift: 'D',
+draftOffShift: 'auto',
+draftHoliday: false,
+currentNightShiftDays: 0,
+settings: {
+dailyRate: null,
+baseSalary: 12183,
+fuel: 644,
+house: 634,
+shiftRatePerDay: 50,
+shiftAllowanceManual: null,
+shiftAllowance: 0,
+diligence: 500,
+fundPercent: 5,
+fund5: 609.15,
+shiftDayColor: null,
+shiftNightColor: null,
+holidayOffNightColor: null,
+holidayOffDayColor: null
+},
+profile: {
+name: 'Team C',
+avatarUrl: '',
+cropX: 0,
+cropY: 0,
+cropScale: 1
+},
+loopConfig: createDefaultLoopConfig(),
+workPacking: '',
+days: {},
+daysByGroup: { A: {}, B: {}, C: {} }
+};
+
+let toastTimer = null;
+let memoryStorageFallback = '';
+let swipeStartX = 0;
+let swipeStartY = 0;
+let swipeTracking = false;
+let pendingSlideDirection = 0;
+let monthSwipeBadgeTimer = null;
+let monthSwipeBadgeFadeTimer = null;
+let monthSwipeBadgeUntil = 0;
+let monthSwipeBadgeExiting = false;
+let supGlowTimer = null;
+let supGlowFadeTimer = null;
+let netQuoteTimer = null;
+let netQuoteFadeTimer = null;
+let hideNormalHoursInGrid = false;
+let hideOt15HoursInGrid = false;
+let hideOt3HoursInGrid = false;
+let draftProfileAvatar = '';
+let draftCropX = 0;
+let draftCropY = 0;
+let draftCropScale = 1;
+let cropDragging = false;
+let cropDragStartX = 0;
+let cropDragStartY = 0;
+const modalDirty = {
+editModal: false,
+financeModal: false,
+workPackingModal: false,
+profileModal: false
+};
+let pendingCloseAction = null;
+let isResetUnlocked = false;
+let resetHoldTimer = null;
+let resetHoldTriggered = false;
+let resetConfirmAction = null;
+
+function syncResetLockUI() {
+const btn = document.getElementById('btnResetAll');
+const icon = document.getElementById('resetLockIcon');
+if (!btn || !icon) return;
+icon.textContent = isResetUnlocked ? '🔓' : '🔒';
+btn.title = isResetUnlocked
+? 'ปลดล็อกแล้ว (แตะเพื่อรีเซ็ต หรือกดค้างเพื่อล็อกกลับ)'
+: 'กดค้างเพื่อปลดล็อกปุ่มรีเซ็ต';
+btn.className = isResetUnlocked
+? 'px-2.5 py-1 rounded-xl border border-rose-400 bg-rose-700 text-white text-[10px] font-extrabold hover:bg-rose-600 inline-flex items-center gap-1 select-none shadow-[0_0_10px_rgba(244,63,94,0.45)]'
+: 'px-2.5 py-1 rounded-xl border border-amber-700 bg-amber-950 text-amber-200 text-[10px] font-extrabold hover:bg-amber-900 inline-flex items-center gap-1 select-none';
+}
+
+function openResetConfirmModal({ icon = '🔒', title, message, onYes }) {
+const modal = document.getElementById('resetConfirmModal');
+if (!modal) return;
+document.getElementById('resetConfirmIcon').textContent = icon;
+document.getElementById('resetConfirmTitle').textContent = title;
+document.getElementById('resetConfirmMessage').textContent = message;
+resetConfirmAction = onYes;
+modal.classList.remove('hidden');
+}
+
+function setModalDirty(modalId, isDirty) {
+if (Object.prototype.hasOwnProperty.call(modalDirty, modalId)) {
+modalDirty[modalId] = Boolean(isDirty);
+}
+}
+
+function requestCloseModal(modalId, saveFn, discardFn) {
+const modal = document.getElementById(modalId);
+if (!modal || modal.classList.contains('hidden')) return;
+if (!modalDirty[modalId]) {
+if (typeof discardFn === 'function') discardFn();
+modal.classList.add('hidden');
+return;
+}
+pendingCloseAction = {
+modalId,
+save: () => {
+if (typeof saveFn === 'function') saveFn();
+modalDirty[modalId] = false;
+modal.classList.add('hidden');
+},
+discard: () => {
+if (typeof discardFn === 'function') discardFn();
+modalDirty[modalId] = false;
+modal.classList.add('hidden');
+}
+};
+document.getElementById('unsavedConfirmModal').classList.remove('hidden');
+}
+
+function escapeAttr(str) {
+return String(str || '')
+.replace(/&/g, '&amp;')
+.replace(/"/g, '&quot;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;');
+}
+
+function showToast(message, isError = false) {
+const el = document.getElementById('toastBanner');
+if (!el) return;
+el.textContent = message;
+el.className = `fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border-2 px-4 py-2.5 text-sm font-bold shadow-lg ${
+isError
+? 'border-rose-400 bg-rose-950 text-rose-100'
+: 'border-emerald-400 bg-slate-900 text-emerald-200'
+}`;
+el.classList.remove('hidden');
+if (toastTimer) clearTimeout(toastTimer);
+toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+const toNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const toDateKey = (y, m, d) => `${String(y).padStart(4, '0')}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const fmtMoney = (n) => toNum(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtInt = (n) => toNum(n).toLocaleString('th-TH', { maximumFractionDigits: 0 });
+const getCycleIndex = (yearBE, monthIndex) =>
+ALLOWED_CYCLES.findIndex((c) => c.yearBE === Number(yearBE) && c.monthIndex === Number(monthIndex));
+const isHexColor = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.trim());
+const getContrastTextColor = (hex) => {
+if (!isHexColor(hex)) return '#fefce8';
+const c = hex.trim().slice(1);
+const r = parseInt(c.slice(0, 2), 16) / 255;
+const g = parseInt(c.slice(2, 4), 16) / 255;
+const b = parseInt(c.slice(4, 6), 16) / 255;
+const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+return lum > 0.45 ? '#0f172a' : '#f8fafc';
+};
+
+function applyHolidayOffColors() {
+const root = document.documentElement;
+const dayShiftBg = isHexColor(state.settings?.shiftDayColor) ? state.settings.shiftDayColor.trim() : '';
+const nightShiftBg = isHexColor(state.settings?.shiftNightColor) ? state.settings.shiftNightColor.trim() : '';
+const nightBg = isHexColor(state.settings?.holidayOffNightColor) ? state.settings.holidayOffNightColor.trim() : '';
+const dayBg = isHexColor(state.settings?.holidayOffDayColor) ? state.settings.holidayOffDayColor.trim() : '';
+
+if (dayShiftBg) {
+root.style.setProperty('--shift-day-bg', dayShiftBg);
+root.style.setProperty('--shift-day-fg', getContrastTextColor(dayShiftBg));
+} else {
+root.style.removeProperty('--shift-day-bg');
+root.style.removeProperty('--shift-day-fg');
+}
+
+if (nightShiftBg) {
+root.style.setProperty('--shift-night-bg', nightShiftBg);
+root.style.setProperty('--shift-night-fg', getContrastTextColor(nightShiftBg));
+} else {
+root.style.removeProperty('--shift-night-bg');
+root.style.removeProperty('--shift-night-fg');
+}
+
+if (nightBg) {
+root.style.setProperty('--holiday-off-night-bg', nightBg);
+root.style.setProperty('--holiday-off-night-fg', getContrastTextColor(nightBg));
+} else {
+root.style.removeProperty('--holiday-off-night-bg');
+root.style.removeProperty('--holiday-off-night-fg');
+}
+
+if (dayBg) {
+root.style.setProperty('--holiday-off-day-bg', dayBg);
+root.style.setProperty('--holiday-off-day-fg', getContrastTextColor(dayBg));
+} else {
+root.style.removeProperty('--holiday-off-day-bg');
+root.style.removeProperty('--holiday-off-day-fg');
+}
+}
+
+function clampToAllowedCycle() {
+const idx = getCycleIndex(state.yearBE, state.monthIndex);
+const safeIdx = idx >= 0 ? idx : 0;
+state.yearBE = ALLOWED_CYCLES[safeIdx].yearBE;
+state.monthIndex = ALLOWED_CYCLES[safeIdx].monthIndex;
+return safeIdx;
+}
+
+function setCycleByIndex(nextIdx, direction = 0) {
+const clamped = Math.max(0, Math.min(ALLOWED_CYCLES.length - 1, nextIdx));
+const prevIdx = clampToAllowedCycle();
+const nextCycle = ALLOWED_CYCLES[clamped];
+if (!nextCycle) return;
+state.yearBE = nextCycle.yearBE;
+state.monthIndex = nextCycle.monthIndex;
+pendingSlideDirection = direction !== 0 ? direction : (clamped >= prevIdx ? 1 : -1);
+saveStorage();
+renderAll();
+showMonthSwipeBadge(nextCycle);
+}
+
+function getShiftForGroup(dateKey, group) {
+const g = GROUP_BASE_INDEX[group] !== undefined ? group : 'C';
+const parts = String(dateKey || '').split('-').map(Number);
+if (parts.length !== 3 || parts.some(Number.isNaN)) return SHIFT_PATTERN[GROUP_BASE_INDEX[g]];
+const utcDay = Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+const loopCfg = state.loopConfig || {};
+const customPat = loopCfg.patterns && Array.isArray(loopCfg.patterns[g]) && loopCfg.patterns[g].length === 6
+? loopCfg.patterns[g]
+: null;
+const startParts = String(loopCfg.startDate || '2026-12-23').split('-').map(Number);
+const anchorDay = (startParts.length === 3 && !startParts.some(Number.isNaN))
+? Math.floor(Date.UTC(startParts[0], startParts[1] - 1, startParts[2]) / 86400000)
+: ANCHOR_UTC_DAY;
+
+if (customPat) {
+const idx = (((utcDay - anchorDay) % 6) + 6) % 6;
+const val = customPat[idx];
+return val === 'O' || val === 'N' || val === 'D' ? val : SHIFT_PATTERN[idx];
+}
+
+const delta = utcDay - ANCHOR_UTC_DAY;
+const idx = (((delta + GROUP_BASE_INDEX[g]) % 6) + 6) % 6;
+return SHIFT_PATTERN[idx];
+}
+
+function getSupLabel(dateKey, shift) {
+const parts = String(dateKey || '').split('-').map(Number);
+if (parts.length !== 3 || parts.some(Number.isNaN)) return shift;
+const utcDay = Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+const idx = (((utcDay - SUP_ANCHOR_UTC) % 14) + 14) % 14;
+const matched = [1, 2, 3, 4].filter((n) => SUP_SCHEDULE_14[n][idx] === shift);
+return matched.length ? matched.map((n) => `${n}${shift}`).join('/') : shift;
+}
+
+function showTodaySupGlowBadges() {
+const container = document.getElementById('supGlowToastContainer');
+if (!container) return;
+
+const now = new Date();
+const todayKey = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+const dLabel = getSupLabel(todayKey, 'D');
+const nLabel = getSupLabel(todayKey, 'N');
+const dNum = dLabel.replace(/[^0-9/]/g, '') || dLabel;
+const nNum = nLabel.replace(/[^0-9/]/g, '') || nLabel;
+
+container.innerHTML = `
+<span class="sup-glow-badge sup-glow-badge-day">Shift Supervisor Team ${escapeAttr(dNum)} 乛Đäÿ彡</span>
+<span class="sup-glow-badge sup-glow-badge-night">Shift Supervisor Team ${escapeAttr(nNum)} 乛Ńight彡</span>
+`;
+
+if (supGlowTimer) clearTimeout(supGlowTimer);
+if (supGlowFadeTimer) clearTimeout(supGlowFadeTimer);
+
+container.classList.remove('hidden', 'sup-toast-exit');
+
+const holdMs = 6000;
+const fadeMs = 500;
+supGlowTimer = setTimeout(() => {
+container.classList.add('sup-toast-exit');
+supGlowFadeTimer = setTimeout(() => {
+container.classList.add('hidden');
+container.classList.remove('sup-toast-exit');
+}, fadeMs);
+}, holdMs);
+}
+
+function showTodayNetQuoteSticker() {
+const el = document.getElementById('netQuoteToast');
+if (!el) return;
+
+const now = new Date();
+const monthIdx = now.getMonth();
+const theme = MONTH_SWIPE_THEMES[monthIdx] || MONTH_SWIPE_THEMES[11];
+
+el.textContent = 'ทำมาก ทำน้อย ก็ได้เท่าเก่า อย่าบ่น..?';
+el.style.background = theme.bg;
+el.style.color = theme.fg;
+el.style.borderColor = theme.border;
+el.style.boxShadow = `0 0 8px ${theme.glow}, 0 0 15px ${theme.glow}`;
+
+if (netQuoteTimer) clearTimeout(netQuoteTimer);
+if (netQuoteFadeTimer) clearTimeout(netQuoteFadeTimer);
+
+el.classList.remove('hidden', 'net-quote-exit');
+
+const holdMs = 4000;
+const fadeMs = 450;
+netQuoteTimer = setTimeout(() => {
+el.classList.add('net-quote-exit');
+netQuoteFadeTimer = setTimeout(() => {
+el.classList.add('hidden');
+el.classList.remove('net-quote-exit');
+}, fadeMs);
+}, holdMs);
+}
+
+function getDaysInMonthAD(yearAD, monthIndex) {
+return new Date(Date.UTC(yearAD, monthIndex + 1, 0)).getUTCDate();
+}
+
+function getCycleRangeLabel(yearBE, monthIndex) {
+const yearAD = yearBE - 543;
+const prevIdx = (monthIndex + 11) % 12;
+const prevYearAD = monthIndex === 0 ? yearAD - 1 : yearAD;
+const prevYearBE = prevYearAD + 543;
+const daysInPrev = getDaysInMonthAD(prevYearAD, prevIdx);
+const suffix = (monthIndex === 0 || prevYearBE !== yearBE) ? ` (${prevYearBE})` : '';
+return `21-${daysInPrev} ${MONTHS_SHORT[prevIdx]}${suffix} , 1-20 ${MONTHS_SHORT[monthIndex]}`;
+}
+
+function getCycleDates(yearBE, monthIndex) {
+const yearAD = yearBE - 543;
+const prevIdx = (monthIndex + 11) % 12;
+const prevYearAD = monthIndex === 0 ? yearAD - 1 : yearAD;
+const daysInPrev = getDaysInMonthAD(prevYearAD, prevIdx);
+const subGroups = ['A', 'B', 'C'].filter((g) => g !== state.activeGroup);
+const sub1G = subGroups[0] || 'A';
+const sub2G = subGroups[1] || 'B';
+const list = [];
+
+for (let d = 1; d <= 31; d++) {
+const isPrevTail = d >= 21 && d <= daysInPrev;
+const isCurHead = d >= 1 && d <= 20;
+const isValid = isPrevTail || isCurHead;
+if (!isValid) {
+list.push({
+day: d, dateKey: '', isValidDay: false,
+label: `${d} (นอกรอบ)`,
+dayHeaderHtml: `${d}`,
+shift: '', offShiftMode: 'auto', inferredOffShift: 'D', effectiveShift: 'O', isNightShift: false,
+sub1Group: sub1G, sub2Group: sub2G, shiftSub1: '', shiftSub2: '',
+normalHours: 0, ot15: 0, ot3: 0, isHoliday: false, holidayLabel: ''
+});
+continue;
+}
+
+const cYear = isPrevTail ? prevYearAD : yearAD;
+const cMonth = isPrevTail ? prevIdx : monthIndex;
+const dateKey = toDateKey(cYear, cMonth, d);
+const weekdayIndex = new Date(Date.UTC(cYear, cMonth, d)).getUTCDay();
+const weekdayShort = WEEKDAYS_TH_SHORT[weekdayIndex] || '';
+const weekdayBadge = WEEKDAYS_BADGE_SHORT[weekdayIndex] || '';
+const cycleKey = `${yearBE}-${monthIndex}`;
+const scopedKey = `${cycleKey}::${dateKey}`;
+const monthTag = MONTHS_SHORT[cMonth];
+const pillStyle = MONTH_TAG_STYLES[cMonth] || 'background:#e2e8f0;color:#0f172a;border-color:#64748b;';
+
+const groupDays = (state.daysByGroup && state.daysByGroup[state.activeGroup]) || {};
+const saved = groupDays[scopedKey] || {};
+const rawShift = saved.shift || getShiftForGroup(dateKey, state.activeGroup);
+const shift = rawShift === 'O' ? 'O' : (rawShift === 'N' ? 'N' : 'D');
+const offShiftMode = saved.offShift === 'N' || saved.offShift === 'D' ? saved.offShift : 'auto';
+const inferredOffShift = offShiftMode !== 'auto'
+? offShiftMode
+: (getShiftForGroup(dateKey, state.activeGroup) === 'N' ? 'N' : 'D');
+const effectiveShift = shift === 'O' ? `O_${inferredOffShift}` : shift;
+const isNightShift = shift === 'N' || (shift === 'O' && inferredOffShift === 'N');
+
+const isOff = shift === 'O';
+const shiftSub1 = getShiftForGroup(dateKey, sub1G);
+const shiftSub2 = getShiftForGroup(dateKey, sub2G);
+const specialOt = SPECIAL_OT_BY_DATE[dateKey];
+const defaultOt15 = isOff ? 0 : (specialOt ? specialOt.ot15 : 1.5);
+const defaultOt3 = isOff ? 0 : (specialOt ? specialOt.ot3 : 0);
+
+const normalHours = typeof saved.normalHours === 'number' && Number.isFinite(saved.normalHours)
+? Math.max(0, saved.normalHours)
+: (isOff ? 0 : 8);
+const ot15 = typeof saved.ot15 === 'number' && Number.isFinite(saved.ot15)
+? Math.max(0, saved.ot15)
+: defaultOt15;
+const ot3 = typeof saved.ot3 === 'number' && Number.isFinite(saved.ot3)
+? Math.max(0, saved.ot3)
+: defaultOt3;
+const isHoliday = typeof saved.isHoliday === 'boolean' ? saved.isHoliday : Boolean(DEFAULT_HOLIDAYS[dateKey]);
+
+const autoDSup = getSupLabel(dateKey, 'D');
+const autoNSup = getSupLabel(dateKey, 'N');
+const dSup = typeof saved.dSup === 'string' && saved.dSup.trim() ? saved.dSup.trim() : autoDSup;
+const nSup = typeof saved.nSup === 'string' && saved.nSup.trim() ? saved.nSup.trim() : autoNSup;
+const dSupColor = saved.dSupColor && SUP_COLOR_CYCLE.includes(saved.dSupColor) ? saved.dSupColor : 'shift-D';
+const nSupColor = saved.nSupColor && SUP_COLOR_CYCLE.includes(saved.nSupColor) ? saved.nSupColor : 'shift-N';
+const note = typeof saved.note === 'string' ? saved.note.trim() : '';
+
+list.push({
+day: d, dateKey, scopedKey, isValidDay: true,
+label: `${d} ${monthTag}`,
+weekdayIndex, weekdayShort, weekdayBadge,
+dayHeaderHtml: `${d} <span class="month-tag-pill" style="${pillStyle}">${monthTag}</span>`,
+holidayLabel: DEFAULT_HOLIDAYS[dateKey] || '',
+shift, offShiftMode, inferredOffShift, effectiveShift, isNightShift,
+sub1Group: sub1G, sub2Group: sub2G, shiftSub1, shiftSub2,
+normalHours, ot15, ot3, isHoliday, note,
+dSup, nSup, autoDSup, autoNSup, dSupColor, nSupColor
+});
+}
+return list;
+}
+
+function buildStoragePayload() {
+return JSON.stringify({
+yearBE: state.yearBE,
+monthIndex: state.monthIndex,
+activeGroup: state.activeGroup,
+showSup: state.showSup,
+showOffBadge: state.showOffBadge,
+autoSave: state.autoSave,
+settings: state.settings,
+profile: state.profile,
+loopConfig: state.loopConfig,
+workPacking: state.workPacking,
+days: (state.daysByGroup && state.daysByGroup[state.activeGroup]) || state.days,
+daysByGroup: state.daysByGroup
+});
+}
+
+function saveStorage(force = false) {
+if (!force && state.autoSave === false) return;
+try {
+const payload = buildStoragePayload();
+memoryStorageFallback = payload;
+try { localStorage.setItem(STORAGE_KEY, payload); } catch (_) {}
+try {
+const winData = window.name && window.name.startsWith('{') ? JSON.parse(window.name) : {};
+winData[STORAGE_KEY] = payload;
+window.name = JSON.stringify(winData);
+} catch (_) {}
+} catch (_) {}
+}
+
+function applyParsedState(parsed) {
+if (!parsed || typeof parsed !== 'object') return;
+if (typeof parsed.yearBE === 'number') state.yearBE = parsed.yearBE;
+if (typeof parsed.monthIndex === 'number') state.monthIndex = parsed.monthIndex;
+clampToAllowedCycle();
+if (GROUP_BASE_INDEX[parsed.activeGroup] !== undefined) state.activeGroup = parsed.activeGroup;
+if (typeof parsed.showSup === 'boolean') state.showSup = parsed.showSup;
+state.showOffBadge = typeof parsed.showOffBadge === 'boolean' ? parsed.showOffBadge : false;
+if (typeof parsed.autoSave === 'boolean') state.autoSave = parsed.autoSave;
+if (parsed.settings && typeof parsed.settings === 'object') {
+state.settings = { ...state.settings, ...parsed.settings };
+}
+if (!Number.isFinite(Number(state.settings.fundPercent))) state.settings.fundPercent = 5;
+if (!Number.isFinite(Number(state.settings.shiftRatePerDay))) state.settings.shiftRatePerDay = 50;
+if (typeof parsed.workPacking === 'string') state.workPacking = parsed.workPacking;
+if (parsed.loopConfig && typeof parsed.loopConfig === 'object') {
+const p = parsed.loopConfig.patterns || {};
+const norm = (arr, fallback) => Array.isArray(arr) && arr.length === 6
+? arr.map((x) => (x === 'D' || x === 'N' || x === 'O' ? x : 'O'))
+: fallback.slice();
+state.loopConfig = {
+startDate: typeof parsed.loopConfig.startDate === 'string' && parsed.loopConfig.startDate
+? parsed.loopConfig.startDate
+: '2026-12-23',
+collapsed: Boolean(parsed.loopConfig.collapsed),
+locked: Boolean(parsed.loopConfig.locked),
+patterns: {
+A: norm(p.A, ['D', 'D', 'N', 'N', 'O', 'O']),
+B: norm(p.B, ['N', 'N', 'O', 'O', 'D', 'D']),
+C: norm(p.C, ['O', 'O', 'D', 'D', 'N', 'N'])
+}
+};
+}
+if (parsed.profile && typeof parsed.profile === 'object') {
+state.profile = {
+name: typeof parsed.profile.name === 'string' && parsed.profile.name.trim() ? parsed.profile.name.trim() : 'Team C',
+avatarUrl: typeof parsed.profile.avatarUrl === 'string' ? parsed.profile.avatarUrl : '',
+cropX: Number.isFinite(Number(parsed.profile.cropX)) ? Number(parsed.profile.cropX) : 0,
+cropY: Number.isFinite(Number(parsed.profile.cropY)) ? Number(parsed.profile.cropY) : 0,
+cropScale: Number.isFinite(Number(parsed.profile.cropScale)) ? Math.max(1, Math.min(2.5, Number(parsed.profile.cropScale))) : 1
+};
+}
+if (parsed.daysByGroup && typeof parsed.daysByGroup === 'object') {
+state.daysByGroup = {
+A: { ...(parsed.daysByGroup.A || {}) },
+B: { ...(parsed.daysByGroup.B || {}) },
+C: { ...(parsed.daysByGroup.C || {}) }
+};
+} else if (parsed.days && typeof parsed.days === 'object') {
+state.daysByGroup[state.activeGroup] = { ...parsed.days };
+}
+state.days = (state.daysByGroup && state.daysByGroup[state.activeGroup]) || {};
+}
+
+function loadStorage() {
+try {
+let raw = '';
+try { raw = localStorage.getItem(STORAGE_KEY) || ''; } catch (_) {}
+if (!raw) {
+try {
+if (window.name && window.name.startsWith('{')) {
+const winData = JSON.parse(window.name);
+if (winData && typeof winData[STORAGE_KEY] === 'string') raw = winData[STORAGE_KEY];
+}
+} catch (_) {}
+}
+if (!raw) raw = memoryStorageFallback;
+if (!raw) return;
+applyParsedState(JSON.parse(raw));
+} catch (_) {}
+}
+
+function resetAllState() {
+try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+memoryStorageFallback = '';
+state.yearBE = 2569;
+state.monthIndex = 11;
+state.activeGroup = 'C';
+state.showSup = true;
+state.showOffBadge = false;
+state.autoSave = true;
+state.settings = {
+dailyRate: null,
+baseSalary: 12183,
+fuel: 644,
+house: 634,
+shiftRatePerDay: 50,
+shiftAllowanceManual: null,
+shiftAllowance: 0,
+diligence: 500,
+fundPercent: 5,
+fund5: 609.15,
+shiftDayColor: null,
+shiftNightColor: null,
+holidayOffNightColor: null,
+holidayOffDayColor: null
+};
+state.profile = { name: 'Team C', avatarUrl: '', cropX: 0, cropY: 0, cropScale: 1 };
+state.loopConfig = createDefaultLoopConfig();
+state.workPacking = '';
+state.days = {};
+state.daysByGroup = { A: {}, B: {}, C: {} };
+saveStorage(true);
+renderAll();
+showToast('รีเซ็ตเป็นค่าเริ่มต้นเรียบร้อย');
+}
+
+function syncOffShiftUI() {
+const isOff = state.draftShift === 'O';
+document.getElementById('offShiftModeRow').classList.toggle('hidden', !isOff);
+document.querySelectorAll('.off-mode-pick').forEach((btn) => {
+const active = btn.dataset.offMode === state.draftOffShift;
+btn.classList.toggle('ring-2', active);
+btn.classList.toggle('ring-white', active);
+});
+}
+
+function showMonthSwipeBadge(cycle) {
+const badges = [
+document.getElementById('monthSwipeBadge'),
+document.getElementById('monthSwipeBadgeSummary')
+].filter(Boolean);
+if (!badges.length || !cycle) return;
+const label = `${cycle.full} ${cycle.yearBE}`;
+const theme = MONTH_SWIPE_THEMES[cycle.monthIndex] || MONTH_SWIPE_THEMES[1];
+const holdDurationMs = 3500;
+const slideDurationMs = 450;
+monthSwipeBadgeUntil = Date.now() + holdDurationMs + slideDurationMs;
+monthSwipeBadgeExiting = false;
+
+if (monthSwipeBadgeTimer) clearTimeout(monthSwipeBadgeTimer);
+if (monthSwipeBadgeFadeTimer) clearTimeout(monthSwipeBadgeFadeTimer);
+
+badges.forEach((badge) => {
+badge.textContent = label;
+badge.style.animation = 'none';
+badge.style.background = theme.bg;
+badge.style.color = theme.fg;
+badge.style.borderColor = theme.border;
+badge.style.boxShadow = `0 0 14px ${theme.glow}, 0 0 26px ${theme.glow}`;
+badge.classList.remove('hidden', 'month-swipe-exit');
+});
+
+monthSwipeBadgeTimer = setTimeout(() => {
+monthSwipeBadgeExiting = true;
+[
+document.getElementById('monthSwipeBadge'),
+document.getElementById('monthSwipeBadgeSummary')
+].filter(Boolean).forEach((badge) => badge.classList.add('month-swipe-exit'));
+
+monthSwipeBadgeFadeTimer = setTimeout(() => {
+monthSwipeBadgeUntil = 0;
+monthSwipeBadgeExiting = false;
+[
+document.getElementById('monthSwipeBadge'),
+document.getElementById('monthSwipeBadgeSummary')
+].filter(Boolean).forEach((badge) => {
+badge.classList.add('hidden');
+badge.classList.remove('month-swipe-exit');
+});
+}, slideDurationMs);
+}, holdDurationMs);
+}
+
+function syncMonthSwipeBadgeState(cycle) {
+const badges = [
+document.getElementById('monthSwipeBadge'),
+document.getElementById('monthSwipeBadgeSummary')
+].filter(Boolean);
+if (!badges.length || !cycle) return;
+const active = Date.now() < monthSwipeBadgeUntil;
+const label = `${cycle.full} ${cycle.yearBE}`;
+const theme = MONTH_SWIPE_THEMES[cycle.monthIndex] || MONTH_SWIPE_THEMES[1];
+badges.forEach((badge) => {
+badge.textContent = label;
+badge.style.background = theme.bg;
+badge.style.color = theme.fg;
+badge.style.borderColor = theme.border;
+badge.style.boxShadow = active ? `0 0 14px ${theme.glow}, 0 0 26px ${theme.glow}` : '';
+badge.classList.toggle('hidden', !active);
+badge.classList.toggle('month-swipe-exit', active && monthSwipeBadgeExiting);
+});
+}
+
+function openEditModal(dateKey) {
+const items = getCycleDates(state.yearBE, state.monthIndex);
+const cur = items.find((it) => it.dateKey === dateKey);
+if (!cur) return;
+state.editingDateKey = dateKey;
+state.draftShift = cur.shift;
+state.draftOffShift = cur.offShiftMode || 'auto';
+state.draftHoliday = cur.isHoliday;
+document.getElementById('editModalTitle').textContent = `แก้ไขวันที่ ${dateKey}`;
+document.getElementById('inputNormalHours').value = cur.normalHours;
+document.getElementById('inputOt15').value = cur.ot15;
+document.getElementById('inputOt3').value = cur.ot3;
+syncHourPresetActive('inputNormalHours', cur.normalHours);
+syncHourPresetActive('inputOt15', cur.ot15);
+syncHourPresetActive('inputOt3', cur.ot3);
+document.getElementById('inputDSup').value = cur.dSup;
+document.getElementById('inputNSup').value = cur.nSup;
+document.getElementById('inputDSup').dataset.autoValue = cur.autoDSup || getSupLabel(dateKey, 'D');
+document.getElementById('inputNSup').dataset.autoValue = cur.autoNSup || getSupLabel(dateKey, 'N');
+document.getElementById('inputDayNote').value = cur.note || '';
+syncSupPresetActive('inputDSup', cur.dSup);
+syncSupPresetActive('inputNSup', cur.nSup);
+document.getElementById('btnToggleHolidayStatus').textContent = state.draftHoliday ? 'ยกเลิกวันหยุด' : 'ตั้งเป็นวันหยุด';
+document.querySelectorAll('.shift-pick').forEach((b) => {
+const active = b.dataset.shift === state.draftShift;
+b.classList.toggle('ring-2', active);
+b.classList.toggle('ring-white', active);
+});
+syncOffShiftUI();
+setModalDirty('editModal', false);
+document.getElementById('editModal').classList.remove('hidden');
+}
+
+function updateShiftCalcHintPreview() {
+const hintEl = document.getElementById('shiftCalcHint');
+if (!hintEl) return;
+const rateInput = document.getElementById('financeShiftRateInput');
+const rate = rateInput ? Math.max(0, toNum(rateInput.value)) : toNum(state.settings.shiftRatePerDay || 50);
+const days = toNum(state.currentNightShiftDays);
+hintEl.textContent = `กะดึก+อ๊อฟกะดึก ${days} วัน × ฿${fmtInt(rate)} = ฿${fmtInt(days * rate)}`;
+}
+
+function openFinanceModal(key) {
+state.editingFinanceKey = key;
+document.getElementById('financeModalTitle').textContent = `แก้ไข${FINANCE_LABELS[key] || key}`;
+const input = document.getElementById('financeInput');
+const fundPercentRow = document.getElementById('fundPercentRow');
+const fundPercentInput = document.getElementById('financeFundPercentInput');
+if (key === 'fund5') {
+fundPercentRow.classList.remove('hidden');
+fundPercentInput.value = toNum(state.settings.fundPercent);
+} else {
+fundPercentRow.classList.add('hidden');
+}
+const shiftRateRow = document.getElementById('shiftRateRow');
+if (key === 'shiftAllowance') {
+shiftRateRow.classList.remove('hidden');
+document.getElementById('financeShiftRateInput').value = toNum(state.settings.shiftRatePerDay || 50);
+updateShiftCalcHintPreview();
+} else {
+shiftRateRow.classList.add('hidden');
+}
+if (key === 'dailyRate') {
+input.value = typeof state.settings.dailyRate === 'number' ? state.settings.dailyRate : '';
+input.placeholder = 'เว้นว่าง = ราคารวม ÷ 30';
+} else if (key === 'shiftAllowance') {
+input.value = typeof state.settings.shiftAllowanceManual === 'number'
+? state.settings.shiftAllowanceManual
+: toNum(state.settings.shiftAllowance);
+input.placeholder = 'คำนวณอัตโนมัติจากวันกะดึก';
+} else {
+input.value = toNum(state.settings[key]);
+input.placeholder = '';
+}
+const holidayOffColorRow = document.getElementById('holidayOffColorRow');
+if (holidayOffColorRow) {
+if (key === 'shiftAllowance') {
+holidayOffColorRow.classList.remove('hidden');
+document.getElementById('shiftDayColorInput').value =
+isHexColor(state.settings.shiftDayColor) ? state.settings.shiftDayColor : '#fde047';
+document.getElementById('shiftNightColorInput').value =
+isHexColor(state.settings.shiftNightColor) ? state.settings.shiftNightColor : '#a5b4fc';
+document.getElementById('holidayOffNightColorInput').value =
+isHexColor(state.settings.holidayOffNightColor) ? state.settings.holidayOffNightColor : '#4338ca';
+document.getElementById('holidayOffDayColorInput').value =
+isHexColor(state.settings.holidayOffDayColor) ? state.settings.holidayOffDayColor : '#bbf7d0';
+} else {
+holidayOffColorRow.classList.add('hidden');
+}
+}
+setModalDirty('financeModal', false);
+document.getElementById('financeModal').classList.remove('hidden');
+}
+
+function commitEditModalDraft(showNotice = false) {
+const dateKey = state.editingDateKey;
+if (!dateKey) return;
+const scopedKey = `${state.yearBE}-${state.monthIndex}::${dateKey}`;
+const rawNormal = Number(document.getElementById('inputNormalHours').value);
+const rawOt15 = Number(document.getElementById('inputOt15').value);
+const rawOt3 = Number(document.getElementById('inputOt3').value);
+const rawDSup = String(document.getElementById('inputDSup').value || '').trim();
+const rawNSup = String(document.getElementById('inputNSup').value || '').trim();
+const rawNote = String(document.getElementById('inputDayNote').value || '').trim();
+const autoDSup = getSupLabel(dateKey, 'D');
+const autoNSup = getSupLabel(dateKey, 'N');
+if (!state.daysByGroup) state.daysByGroup = { A: {}, B: {}, C: {} };
+const groupMap = state.daysByGroup[state.activeGroup] || {};
+const prevDay = groupMap[scopedKey] || {};
+groupMap[scopedKey] = {
+...prevDay,
+shift: state.draftShift,
+offShift: state.draftShift === 'O' ? state.draftOffShift : 'auto',
+normalHours: Number.isFinite(rawNormal) ? Math.max(0, rawNormal) : 0,
+ot15: Number.isFinite(rawOt15) ? Math.max(0, rawOt15) : 0,
+ot3: Number.isFinite(rawOt3) ? Math.max(0, rawOt3) : 0,
+dSup: rawDSup && rawDSup !== autoDSup ? rawDSup : undefined,
+nSup: rawNSup && rawNSup !== autoNSup ? rawNSup : undefined,
+note: rawNote || undefined,
+isHoliday: Boolean(state.draftHoliday)
+};
+state.daysByGroup[state.activeGroup] = groupMap;
+state.days = groupMap;
+saveStorage();
+renderAll();
+if (showNotice) {
+showToast(`บันทึกอัตโนมัติ ${dateKey} แล้ว`);
+}
+}
+
+function commitFinanceModalDraft() {
+const key = state.editingFinanceKey;
+if (!key) return;
+const shiftDayInput = document.getElementById('shiftDayColorInput');
+const shiftNightInput = document.getElementById('shiftNightColorInput');
+const nightColorInput = document.getElementById('holidayOffNightColorInput');
+const dayColorInput = document.getElementById('holidayOffDayColorInput');
+if (shiftDayInput && isHexColor(shiftDayInput.value)) {
+state.settings.shiftDayColor = shiftDayInput.value;
+}
+if (shiftNightInput && isHexColor(shiftNightInput.value)) {
+state.settings.shiftNightColor = shiftNightInput.value;
+}
+if (nightColorInput && isHexColor(nightColorInput.value)) {
+state.settings.holidayOffNightColor = nightColorInput.value;
+}
+if (dayColorInput && isHexColor(dayColorInput.value)) {
+state.settings.holidayOffDayColor = dayColorInput.value;
+}
+const raw = String(document.getElementById('financeInput').value || '').trim();
+if (key === 'dailyRate') {
+const n = Number(raw);
+state.settings.dailyRate = (raw === '' || !Number.isFinite(n) || n < 0) ? null : n;
+} else if (key === 'shiftAllowance') {
+const rateRaw = Number(document.getElementById('financeShiftRateInput').value);
+state.settings.shiftRatePerDay = Number.isFinite(rateRaw) && rateRaw >= 0 ? rateRaw : 50;
+const n = Number(raw);
+state.settings.shiftAllowanceManual = (raw === '' || !Number.isFinite(n) || n < 0) ? null : n;
+} else {
+state.settings[key] = toNum(raw);
+if (key === 'fund5') {
+const pctRaw = Number(document.getElementById('financeFundPercentInput').value);
+state.settings.fundPercent = Number.isFinite(pctRaw) && pctRaw >= 0 ? pctRaw : 0;
+}
+}
+saveStorage();
+renderAll();
+}
+
+function commitWorkPackingDraft() {
+state.workPacking = String(document.getElementById('workPackingInput').value || '').trim();
+saveStorage();
+renderAll();
+showToast('บันทึก Work packing แล้ว');
+}
+
+function commitProfileDraft() {
+const name = (document.getElementById('profileNameInput').value || '').trim() || 'Team C';
+state.profile = {
+name,
+avatarUrl: draftProfileAvatar,
+cropX: draftCropX,
+cropY: draftCropY,
+cropScale: draftCropScale
+};
+saveStorage();
+renderAll();
+showToast('เปลี่ยนรูปโปรไฟล์เรียบร้อยแล้ว');
+}
+
+function syncSupPresetActive(targetId, currentVal) {
+const normalized = String(currentVal || '').trim();
+document.querySelectorAll(`.sup-preset[data-sup-target="${targetId}"]`).forEach((btn) => {
+const active = btn.dataset.supVal === normalized;
+btn.classList.toggle('ring-2', active);
+btn.classList.toggle('ring-white', active);
+});
+}
+
+function syncHourPresetActive(targetId, currentVal) {
+const normalized = String(Number(currentVal));
+document.querySelectorAll(`.hour-preset[data-hour-target="${targetId}"]`).forEach((btn) => {
+const active = String(Number(btn.dataset.hourVal)) === normalized;
+btn.classList.toggle('ring-2', active);
+btn.classList.toggle('ring-white', active);
+});
+}
+
+function renderAll() {
+applyHolidayOffColors();
+const cycleIdx = clampToAllowedCycle();
+const currentCycle = ALLOWED_CYCLES[cycleIdx];
+const items = getCycleDates(state.yearBE, state.monthIndex);
+const validItems = items.filter((it) => it.isValidDay);
+const rangeLabel = getCycleRangeLabel(state.yearBE, state.monthIndex);
+
+const profileName = (state.profile && state.profile.name) || 'Team C';
+const stickerEl = document.getElementById('teamStickerBadge');
+if (stickerEl) stickerEl.textContent = profileName;
+const workPackingEl = document.getElementById('workPackingText');
+const workPackingBtn = document.getElementById('btnWorkPacking');
+if (workPackingEl) {
+const note = String(state.workPacking || '').trim();
+workPackingEl.textContent = note || 'แตะเพื่อบันทึกงานค้าง...';
+if (workPackingBtn) {
+workPackingBtn.classList.toggle('work-packing-electric', Boolean(note));
+}
+}
+const fallbackAvatar = `https://placehold.co/96x96/0f172a/fbbf24?text=${encodeURIComponent(profileName.slice(0, 2) || 'C')}`;
+const avatarImg = document.getElementById('profileAvatarImg');
+avatarImg.src = (state.profile && state.profile.avatarUrl) || fallbackAvatar;
+const pScale = (state.profile && state.profile.cropScale) || 1;
+const pX = (state.profile && state.profile.cropX) || 0;
+const pY = (state.profile && state.profile.cropY) || 0;
+avatarImg.style.transformOrigin = 'center center';
+avatarImg.style.transform = `translate(${pX * 0.45}px, ${pY * 0.45}px) scale(${pScale})`;
+
+document.getElementById('cycleTitle').textContent = `เงินเดือน${currentCycle.full} พ.ศ. ${state.yearBE}`;
+document.getElementById('cycleSubtitle').textContent = `${rangeLabel} • กะ ${state.activeGroup}`;
+document.getElementById('bottomCycleLabel').textContent = `เงินเดือน${currentCycle.full} • ${rangeLabel}`;
+
+const holidays = validItems.filter((it) => it.isHoliday || it.holidayLabel);
+document.getElementById('holidaySummary').textContent = holidays.length
+? holidays.map((h) => `${h.label} (${h.holidayLabel || 'วันหยุด'})`).join(', ')
+: 'ไม่มีวันหยุด';
+
+document.getElementById('monthTabs').innerHTML = ALLOWED_CYCLES.map((c, idx) =>
+`<button type="button" data-cycle-idx="${idx}" class="month-tab px-2 py-1 rounded border text-[10px] font-extrabold shrink-0 ${
+idx === cycleIdx ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+}">${c.short}</button>`
+).join('');
+
+const baseSalary = toNum(state.settings.baseSalary);
+const fuel = toNum(state.settings.fuel);
+const house = toNum(state.settings.house);
+const totalPrice = baseSalary + fuel + house;
+const hasDailyOv = typeof state.settings.dailyRate === 'number' && state.settings.dailyRate >= 0;
+const dailyRate = hasDailyOv ? state.settings.dailyRate : (totalPrice / 30);
+const ot15Rate = (dailyRate / 8) * 1.5;
+const ot3Rate = (dailyRate / 8) * 3;
+const now = new Date();
+const todayKey = toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+let sumNormal = 0, sumOt15 = 0, sumOt3 = 0, workDays = 0, restDays = 0, nightShiftDays = 0;
+
+document.getElementById('calendarGrid').innerHTML = items.map((it) => {
+if (!it.isValidDay) {
+return `<div class="day-cell day-cell-disabled"><div class="px-1 py-0.5 text-[11px] font-black text-center">${it.dayHeaderHtml}</div><div class="flex-1 flex items-center justify-center text-xs opacity-70">-</div></div>`;
+}
+sumNormal += Math.min(8, Math.max(0, toNum(it.normalHours)));
+sumOt15 += toNum(it.ot15);
+sumOt3 += toNum(it.ot3);
+if (it.shift === 'O') restDays++; else workDays++;
+if (it.isNightShift) nightShiftDays++;
+
+const supFooter = state.showSup
+? `<div class="day-sup-bar"><span class="day-sup-chip ${it.dSupColor}" data-sup-slot="d" data-scoped-key="${escapeAttr(it.scopedKey)}">${escapeAttr(it.dSup)}</span><span class="day-sup-chip ${it.nSupColor}" data-sup-slot="n" data-scoped-key="${escapeAttr(it.scopedKey)}">${escapeAttr(it.nSup)}</span></div>`
+: '';
+const ot15Html = hideOt15HoursInGrid
+? ''
+: (it.ot15 > 0 ? `<span class="text-xs font-black leading-none">${it.ot15}</span>` : `<span class="text-[10px] font-bold opacity-50">-</span>`);
+const ot3Html = hideOt3HoursInGrid ? '' : (it.ot3 > 0 ? `<span class="ot3-pill">${it.ot3}</span>` : '');
+const offTag = (state.showOffBadge && it.shift === 'O')
+? `<span class="text-[8px] font-black px-1 rounded ${it.inferredOffShift === 'N' ? 'bg-indigo-950/80 text-indigo-200' : 'bg-amber-950/75 text-amber-200'}">${it.inferredOffShift === 'N' ? 'O·ดึก' : 'O·เช้า'}</span>`
+: '';
+const workHourBadge = hideNormalHoursInGrid
+? ''
+: `<span class="text-[8.5px] font-extrabold px-1 rounded bg-slate-950/65 text-cyan-200 leading-tight">${it.normalHours}ชม.</span>`;
+const isPublicHoliday = Boolean(it.isHoliday || it.holidayLabel);
+const holidayName = it.holidayLabel || 'วันหยุดนักขัตฤกษ์';
+const holidayDotHtml = isPublicHoliday
+? `<button type="button" class="holiday-blink-dot" data-holiday-date="${escapeAttr(it.label)}" data-holiday-name="${escapeAttr(holidayName)}" title="วันหยุด: ${escapeAttr(holidayName)}" aria-label="ดูชื่อวันนักขัตฤกษ์"></button>`
+: '';
+const hasNote = Boolean(it.note && it.note.trim());
+const noteDotHtml = hasNote
+? `<button type="button" class="note-glow-dot" data-note-date="${escapeAttr(it.label)}" data-note-text="${escapeAttr(it.note)}" title="หมายเหตุ: ${escapeAttr(it.note)}" aria-label="ดูหมายเหตุประจำวัน"></button>`
+: '';
+const indicatorDotsHtml = (holidayDotHtml || noteDotHtml)
+? `<div class="flex items-center justify-center gap-1.5 mt-0.5">${holidayDotHtml}${noteDotHtml}</div>`
+: '';
+const isToday = it.dateKey === todayKey;
+const dayHeaderHtml = isToday
+? `<span class="day-header-badge today-header-blink">${it.dayHeaderHtml}</span>`
+: `<span class="day-header-badge">${it.dayHeaderHtml}</span>`;
+const isOffNight = it.shift === 'O' && it.inferredOffShift === 'N';
+const isOffDay = it.shift === 'O' && it.inferredOffShift === 'D';
+const isExplicitOffNight = isOffNight && it.offShiftMode === 'N';
+const isExplicitOffDay = isOffDay && it.offShiftMode === 'D';
+const hasCustomNightColor = isHexColor(state.settings?.holidayOffNightColor);
+const hasCustomDayColor = isHexColor(state.settings?.holidayOffDayColor);
+const offColorClass = (isOffNight && (hasCustomNightColor || isExplicitOffNight))
+? 'off-shift-night'
+: ((isOffDay && (hasCustomDayColor || isExplicitOffDay)) ? 'off-shift-day' : '');
+
+return `
+<div class="day-cell shift-${it.effectiveShift} ${offColorClass} ${it.isHoliday ? 'holiday-border' : ''} ${hasNote ? 'note-border-blink' : ''}" data-date-key="${escapeAttr(it.dateKey)}" data-scoped-key="${escapeAttr(it.scopedKey)}">
+<div class="px-0.5 py-0.5 font-black flex items-center justify-center whitespace-nowrap leading-none">${dayHeaderHtml}</div>
+<div class="day-ab-bar">
+<span class="day-ab-chip shift-${it.shiftSub1}" data-edit-date-key="${escapeAttr(it.dateKey)}" title="แตะเพื่อแก้ไข OT รายวัน">${it.sub1Group}</span>
+<span class="day-ab-chip shift-${it.shiftSub2}" data-edit-date-key="${escapeAttr(it.dateKey)}" title="แตะเพื่อแก้ไข OT รายวัน">${it.sub2Group}</span>
+</div>
+<div class="day-weekday-row">
+<span class="weekday-badge-pill ${it.weekdayIndex === 0 ? 'weekday-badge-sunday' : ''}" title="วัน${escapeAttr(it.weekdayShort)}">${it.weekdayBadge}</span>
+</div>
+<div class="flex-1 flex flex-col items-center justify-center gap-0 px-1 py-0.5">
+${ot15Html}${ot3Html}${offTag}${workHourBadge}${indicatorDotsHtml}
+</div>
+${supFooter}
+</div>
+`;
+}).join('');
+
+state.currentNightShiftDays = nightShiftDays;
+const shiftRatePerDay = toNum(state.settings.shiftRatePerDay || 50);
+const autoShiftAllowance = nightShiftDays * shiftRatePerDay;
+const hasShiftManual = typeof state.settings.shiftAllowanceManual === 'number' && state.settings.shiftAllowanceManual >= 0;
+const effectiveShiftAllowance = hasShiftManual ? state.settings.shiftAllowanceManual : autoShiftAllowance;
+state.settings.shiftAllowance = effectiveShiftAllowance;
+
+updateShiftCalcHintPreview();
+
+const mOt15 = sumOt15 * ot15Rate;
+const mOt3 = sumOt3 * ot3Rate;
+const netOut = totalPrice + mOt15 + mOt3 + effectiveShiftAllowance + toNum(state.settings.diligence) - toNum(state.settings.fund5);
+
+const otSummaryHtml = `
+<div class="ot-summary-row"><span>ชม. ปกติ:</span><button type="button" data-sticker-toggle="normal" aria-pressed="${!hideNormalHoursInGrid}" class="hour-sticker hour-sticker-normal cursor-pointer select-none ${hideNormalHoursInGrid ? 'opacity-60 line-through' : ''}" title="แตะเพื่อเปิด/ปิด ชม. ปกติ ในตารางรายวัน">${sumNormal} ชม.</button><span></span></div>
+<div class="ot-summary-row"><span>OT 1.5:</span><button type="button" data-sticker-toggle="ot15" aria-pressed="${!hideOt15HoursInGrid}" class="hour-sticker hour-sticker-ot15 cursor-pointer select-none ${hideOt15HoursInGrid ? 'opacity-60 line-through' : ''}" title="แตะเพื่อเปิด/ปิด OT 1.5 ในตารางรายวัน">${sumOt15} ชม.</button><span class="ot-summary-money">(฿${fmtMoney(mOt15)})</span></div>
+<div class="ot-summary-row"><span>OT 3:</span><button type="button" data-sticker-toggle="ot3" aria-pressed="${!hideOt3HoursInGrid}" class="hour-sticker hour-sticker-ot3 cursor-pointer select-none ${hideOt3HoursInGrid ? 'opacity-60 line-through' : ''}" title="แตะเพื่อเปิด/ปิด OT 3 ในตารางรายวัน">${sumOt3} ชม.</button><span class="ot-summary-money">(฿${fmtMoney(mOt3)})</span></div>
+<div class="ot-total-wrap"><span>รวมเงิน OT:</span><span class="ot-total-sticker">฿${fmtMoney(mOt15 + mOt3)}</span></div>
+<div class="flex justify-start mt-1"><span id="monthSwipeBadgeSummary" class="month-swipe-badge month-swipe-badge-mini hidden" aria-live="polite"></span></div>
+`;
+const calGridEl = document.getElementById('calendarGrid');
+if (calGridEl) {
+calGridEl.insertAdjacentHTML('beforeend', `<div id="calendarOtSummaryBox" class="calendar-ot-summary-cell">${otSummaryHtml}</div>`);
+}
+syncMonthSwipeBadgeState(currentCycle);
+
+document.getElementById('valOt15Rate').textContent = `฿${fmtMoney(ot15Rate)}`;
+document.getElementById('valOt3Rate').textContent = `฿${fmtMoney(ot3Rate)}`;
+document.getElementById('valDailyRate').textContent = `${fmtMoney(dailyRate)}${hasDailyOv ? '*' : ''}`;
+document.getElementById('valBaseSalary').textContent = `฿${fmtInt(baseSalary)}`;
+document.getElementById('valFuel').textContent = `฿${fmtInt(fuel)}`;
+document.getElementById('valHouse').textContent = `฿${fmtInt(house)}`;
+document.getElementById('valTotalPrice').textContent = `฿${fmtMoney(totalPrice)}`;
+document.getElementById('valNetOut').textContent = `฿${fmtMoney(netOut)}`;
+document.getElementById('valWorkRestDays').textContent = `${workDays}/${restDays}`;
+document.getElementById('valShiftAllowance').textContent = `฿${fmtInt(effectiveShiftAllowance)}${hasShiftManual ? '*' : ` (${nightShiftDays}d)`}`;
+document.getElementById('valDiligence').textContent = `฿${fmtInt(state.settings.diligence)}`;
+const fundPct = Number.isFinite(Number(state.settings.fundPercent)) ? Number(state.settings.fundPercent) : 5;
+const fundPctText = Number.isInteger(fundPct) ? `${fundPct}%` : `${fundPct.toFixed(1)}%`;
+document.getElementById('valFundPercentLabel').textContent = fundPctText;
+document.getElementById('valFund5').textContent = fmtMoney(state.settings.fund5);
+
+if (pendingSlideDirection !== 0 && calGridEl) {
+calGridEl.classList.remove('grid-slide-next', 'grid-slide-prev');
+void calGridEl.offsetWidth;
+calGridEl.classList.add(pendingSlideDirection > 0 ? 'grid-slide-next' : 'grid-slide-prev');
+pendingSlideDirection = 0;
+}
+
+document.getElementById('otBreakdownBody').innerHTML = validItems.map((it) => `
+<tr class="${it.ot15 > 0 || it.ot3 > 0 ? '' : 'text-slate-500'}">
+<td class="px-2 py-1 whitespace-nowrap">${it.label}</td>
+<td class="px-2 py-1 whitespace-nowrap">${it.shift === 'O' ? `O (${it.inferredOffShift})` : it.shift}</td>
+<td class="px-2 py-1 text-right text-cyan-300">${it.normalHours}</td>
+<td class="px-2 py-1 text-right text-orange-300">${it.ot15}</td>
+<td class="px-2 py-1 text-right text-rose-300">${it.ot3}</td>
+<td class="px-2 py-1 text-right">฿${fmtMoney(it.ot15 * ot15Rate)}</td>
+<td class="px-2 py-1 text-right">฿${fmtMoney(it.ot3 * ot3Rate)}</td>
+<td class="px-2 py-1 text-right font-bold text-emerald-300">฿${fmtMoney((it.ot15 * ot15Rate) + (it.ot3 * ot3Rate))}</td>
+</tr>
+`).join('');
+
+const supBtn = document.getElementById('btnToggleSup');
+supBtn.setAttribute('aria-pressed', String(state.showSup));
+supBtn.textContent = state.showSup ? 'Sup. เปิด' : 'Sup. ปิด';
+
+const offBadgeBtn = document.getElementById('btnToggleOffBadge');
+if (offBadgeBtn) {
+offBadgeBtn.setAttribute('aria-pressed', String(state.showOffBadge));
+offBadgeBtn.textContent = state.showOffBadge ? 'O·กะ เปิด' : 'O·กะ ปิด';
+}
+
+const cycleGroupBtn = document.getElementById('btnCycleGroup');
+if (cycleGroupBtn) {
+cycleGroupBtn.textContent = `กะ ${state.activeGroup}`;
+cycleGroupBtn.classList.add('shift-group-glow');
+}
+
+const autoSaveBtn = document.getElementById('btnToggleAutoSave');
+if (autoSaveBtn) {
+const isOn = state.autoSave !== false;
+autoSaveBtn.setAttribute('aria-pressed', String(isOn));
+autoSaveBtn.textContent = isOn ? 'AutoSave เปิด' : 'AutoSave ปิด';
+autoSaveBtn.className = isOn
+? 'px-2.5 py-1 rounded-xl border border-emerald-500/70 bg-emerald-950/80 text-emerald-200 text-[10px] font-extrabold hover:bg-emerald-900'
+: 'px-2.5 py-1 rounded-xl border border-slate-600 bg-slate-800 text-slate-300 text-[10px] font-extrabold hover:bg-slate-700';
+}
+
+renderLoopMatrix();
+}
+
+function renderLoopMatrix() {
+const sectionEl = document.getElementById('loopSection');
+const showBtnEl = document.getElementById('btnShowLoopSection');
+const gridEl = document.getElementById('loopMatrixGrid');
+const bodyEl = document.getElementById('loopCollapsibleBody');
+const dateInput = document.getElementById('loopStartDateInput');
+const lockBtn = document.getElementById('btnToggleLoopLock');
+const collapseBtn = document.getElementById('btnToggleLoopCollapse');
+const helperEl = document.getElementById('loopHelperText');
+if (!gridEl) return;
+
+const loopCfg = state.loopConfig || createDefaultLoopConfig();
+const isLocked = Boolean(loopCfg.locked);
+const isCollapsed = Boolean(loopCfg.collapsed);
+
+if (sectionEl) sectionEl.classList.toggle('hidden', isCollapsed);
+if (showBtnEl) showBtnEl.classList.toggle('hidden', !isCollapsed);
+if (bodyEl) bodyEl.classList.toggle('hidden', isCollapsed);
+if (collapseBtn) {
+collapseBtn.setAttribute('aria-expanded', String(!isCollapsed));
+collapseBtn.textContent = isCollapsed ? 'กางตาราง' : 'ย่อตาราง';
+}
+if (lockBtn) {
+lockBtn.setAttribute('aria-pressed', String(isLocked));
+lockBtn.textContent = isLocked ? 'ล็อคอยู่ (แตะปลด)' : 'ล็อคตาราง';
+lockBtn.className = isLocked
+? 'px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-extrabold border border-rose-400'
+: 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-extrabold border border-amber-500/60';
+}
+if (helperEl) {
+helperEl.textContent = isLocked
+? 'ตารางถูกล็อคเพื่อป้องกันการแก้ไขโดยไม่ตั้งใจ (กด "ล็อคอยู่" เพื่อปลดล็อค)'
+: 'แตะแต่ละช่อง (6 ช่อง/แถว × 3 ชั้น) เพื่อสลับ D / N / O แล้วเลือกวันเริ่มต้นรัน Loop';
+}
+document.querySelectorAll('.loop-editable-control').forEach((el) => {
+el.classList.toggle('opacity-50', isLocked);
+el.classList.toggle('pointer-events-none', isLocked);
+if ('disabled' in el) el.disabled = isLocked;
+});
+
+if (dateInput && document.activeElement !== dateInput) {
+dateInput.value = loopCfg.startDate || '2026-12-23';
+}
+
+const startParts = String(loopCfg.startDate || '2026-12-23').split('-').map(Number);
+const anchorMs = (startParts.length === 3 && !startParts.some(Number.isNaN))
+? Date.UTC(startParts[0], startParts[1] - 1, startParts[2])
+: Date.UTC(2026, 11, 23);
+
+const groups = ['A', 'B', 'C'];
+gridEl.innerHTML = groups.map((g) => {
+const pat = loopCfg.patterns[g] || ['D', 'D', 'N', 'N', 'O', 'O'];
+const isActiveGroup = state.activeGroup === g;
+const cellsHtml = pat.map((sh, idx) => {
+const dObj = new Date(anchorMs + idx * 86400000);
+const dLabel = `${dObj.getUTCDate()} ${MONTHS_SHORT[dObj.getUTCMonth()]}`;
+const shText = sh === 'D' ? 'D เช้า' : (sh === 'N' ? 'N ดึก' : 'O หยุด');
+return `
+<button type="button" data-loop-group="${g}" data-loop-slot="${idx}" ${isLocked ? 'disabled' : ''} class="loop-slot-btn shift-${sh} rounded-xl border border-slate-950 py-1.5 px-1 flex flex-col items-center justify-center leading-tight transition ${isLocked ? 'opacity-70 cursor-not-allowed' : 'hover:brightness-105'}">
+<span class="text-[9px] font-bold opacity-80">${idx + 1} · ${dLabel}</span>
+<span class="text-xs font-black">${shText}</span>
+</button>
+`;
+}).join('');
+
+return `
+<div class="rounded-xl border ${isActiveGroup ? 'border-amber-400/80 bg-slate-950/80' : 'border-slate-800 bg-slate-950/40'} p-2">
+<div class="flex items-center justify-between mb-1.5">
+<button type="button" data-select-group="${g}" ${isLocked ? 'disabled' : ''} class="loop-group-select text-xs font-black px-2 py-0.5 rounded-full ${isActiveGroup ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'} ${isLocked ? 'opacity-70 cursor-not-allowed' : ''}">
+กะ ${g} ${isActiveGroup ? '(กำลังใช้งาน)' : ''}
+</button>
+<span class="text-[10px] text-slate-400 font-bold">6 ช่อง/รอบ</span>
+</div>
+<div class="grid grid-cols-6 gap-1.5">${cellsHtml}</div>
+</div>
+`;
+}).join('');
+}
+
+function bindEvents() {
+const calendarSection = document.getElementById('calendarGrid')?.closest('section');
+if (calendarSection) {
+const SWIPE_THRESHOLD = 55;
+const MAX_VERTICAL_DRIFT = 70;
+
+calendarSection.addEventListener('touchstart', (e) => {
+if (!e.touches || e.touches.length !== 1) {
+swipeTracking = false;
+return;
+}
+if (e.target.closest('button, input, textarea, select, .day-ab-chip, .day-sup-chip')) {
+swipeTracking = false;
+return;
+}
+swipeStartX = e.touches[0].clientX;
+swipeStartY = e.touches[0].clientY;
+swipeTracking = true;
+}, { passive: true });
+
+calendarSection.addEventListener('touchmove', (e) => {
+if (!swipeTracking || !e.touches || e.touches.length !== 1) return;
+const dx = e.touches[0].clientX - swipeStartX;
+const dy = e.touches[0].clientY - swipeStartY;
+if (Math.abs(dy) > MAX_VERTICAL_DRIFT && Math.abs(dy) > Math.abs(dx)) {
+swipeTracking = false;
+}
+}, { passive: true });
+
+calendarSection.addEventListener('touchend', (e) => {
+if (!swipeTracking || !e.changedTouches || e.changedTouches.length === 0) return;
+swipeTracking = false;
+const dx = e.changedTouches[0].clientX - swipeStartX;
+const dy = e.changedTouches[0].clientY - swipeStartY;
+if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > MAX_VERTICAL_DRIFT) return;
+
+const curIdx = clampToAllowedCycle();
+if (dx < 0 && curIdx < ALLOWED_CYCLES.length - 1) {
+setCycleByIndex(curIdx + 1, 1);
+} else if (dx > 0 && curIdx > 0) {
+setCycleByIndex(curIdx - 1, -1);
+}
+}, { passive: true });
+}
+
+document.getElementById('monthTabs').addEventListener('click', (e) => {
+const btn = e.target.closest('.month-tab');
+if (!btn) return;
+const nextIdx = Number(btn.dataset.cycleIdx);
+if (!ALLOWED_CYCLES[nextIdx]) return;
+setCycleByIndex(nextIdx);
+});
+
+const cycleTitleEl = document.getElementById('cycleTitle');
+if (cycleTitleEl) {
+let lastTapTime = 0;
+const triggerSupBadges = (e) => {
+if (e) {
+e.preventDefault();
+e.stopPropagation();
+}
+showTodaySupGlowBadges();
+};
+cycleTitleEl.addEventListener('dblclick', triggerSupBadges);
+cycleTitleEl.addEventListener('touchend', (e) => {
+const now = Date.now();
+if (now - lastTapTime < 340) {
+lastTapTime = 0;
+triggerSupBadges(e);
+} else {
+lastTapTime = now;
+}
+}, { passive: false });
+}
+
+const valNetOutEl = document.getElementById('valNetOut');
+if (valNetOutEl) {
+let lastNetTap = 0;
+const triggerNetQuote = (e) => {
+if (e) {
+e.preventDefault();
+e.stopPropagation();
+}
+showTodayNetQuoteSticker();
+};
+valNetOutEl.addEventListener('dblclick', triggerNetQuote);
+valNetOutEl.addEventListener('touchend', (e) => {
+const now = Date.now();
+if (now - lastNetTap < 340) {
+lastNetTap = 0;
+triggerNetQuote(e);
+} else {
+lastNetTap = now;
+}
+}, { passive: false });
+}
+
+document.getElementById('btnToggleSup').addEventListener('click', () => {
+state.showSup = !state.showSup;
+saveStorage();
+renderAll();
+});
+
+document.getElementById('btnToggleOffBadge').addEventListener('click', () => {
+state.showOffBadge = !state.showOffBadge;
+saveStorage();
+renderAll();
+showToast(state.showOffBadge ? 'แสดงป้าย O·เช้า / O·ดึก แล้ว' : 'ซ่อนป้าย O·เช้า / O·ดึก แล้ว');
+});
+
+document.getElementById('btnToggleAutoSave').addEventListener('click', () => {
+state.autoSave = state.autoSave === false ? true : false;
+if (state.autoSave) saveStorage(true);
+renderAll();
+showToast(state.autoSave ? 'เปิด AutoSave แล้ว' : 'ปิด AutoSave แล้ว');
+});
+
+document.getElementById('btnCycleGroup').addEventListener('click', () => {
+const order = ['A', 'B', 'C'];
+const nextGroup = order[(order.indexOf(state.activeGroup) + 1) % order.length];
+state.activeGroup = nextGroup;
+state.days = (state.daysByGroup && state.daysByGroup[nextGroup]) || {};
+saveStorage();
+renderAll();
+showToast(`สลับไปกะ ${nextGroup} (ข้อมูลแยกจากกะอื่น)`);
+});
+
+document.getElementById('btnSaveNow').addEventListener('click', () => {
+commitEditModalDraft(false);
+commitFinanceModalDraft();
+saveStorage(true);
+showToast('บันทึกข้อมูลเรียบร้อยแล้ว');
+});
+
+const btnResetAll = document.getElementById('btnResetAll');
+if (btnResetAll) {
+const cancelResetHold = () => {
+if (resetHoldTimer) {
+clearTimeout(resetHoldTimer);
+resetHoldTimer = null;
+}
+};
+const startResetHold = () => {
+resetHoldTriggered = false;
+cancelResetHold();
+resetHoldTimer = setTimeout(() => {
+resetHoldTimer = null;
+resetHoldTriggered = true;
+if (isResetUnlocked) {
+openResetConfirmModal({
+icon: '🔒',
+title: 'ล็อกปุ่มรีเซ็ต',
+message: 'ต้องการล็อกปุ่มรีเซ็ตกลับหรือไม่?',
+onYes: () => {
+isResetUnlocked = false;
+syncResetLockUI();
+showToast('ล็อกปุ่มรีเซ็ตแล้ว');
+}
+});
+} else {
+openResetConfirmModal({
+icon: '🔓',
+title: 'ปลดล็อกปุ่มรีเซ็ต',
+message: 'ต้องการปลดล็อกปุ่มรีเซ็ตหรือไม่?',
+onYes: () => {
+isResetUnlocked = true;
+syncResetLockUI();
+showToast('ปลดล็อกปุ่มรีเซ็ตแล้ว');
+}
+});
+}
+}, 650);
+};
+
+btnResetAll.addEventListener('mousedown', startResetHold);
+btnResetAll.addEventListener('mouseup', cancelResetHold);
+btnResetAll.addEventListener('mouseleave', cancelResetHold);
+btnResetAll.addEventListener('touchstart', startResetHold, { passive: true });
+btnResetAll.addEventListener('touchend', cancelResetHold);
+btnResetAll.addEventListener('touchcancel', cancelResetHold);
+btnResetAll.addEventListener('contextmenu', (e) => e.preventDefault());
+
+btnResetAll.addEventListener('click', () => {
+if (resetHoldTriggered) {
+resetHoldTriggered = false;
+return;
+}
+if (!isResetUnlocked) {
+showToast('ปุ่มรีเซ็ตถูกล็อกอยู่ กดค้างไว้เพื่อปลดล็อก', true);
+return;
+}
+openResetConfirmModal({
+icon: '⚠️',
+title: 'ยืนยันการรีเซ็ตข้อมูล',
+message: 'ต้องการรีเซ็ตข้อมูลทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?',
+onYes: () => {
+resetAllState();
+isResetUnlocked = false;
+syncResetLockUI();
+}
+});
+});
+}
+
+document.getElementById('btnResetConfirmNo')?.addEventListener('click', () => {
+resetConfirmAction = null;
+document.getElementById('resetConfirmModal')?.classList.add('hidden');
+});
+document.getElementById('btnResetConfirmYes')?.addEventListener('click', () => {
+const action = resetConfirmAction;
+resetConfirmAction = null;
+document.getElementById('resetConfirmModal')?.classList.add('hidden');
+if (typeof action === 'function') action();
+});
+
+document.getElementById('btnToggleLoopCollapse').addEventListener('click', () => {
+state.loopConfig.collapsed = !Boolean(state.loopConfig.collapsed);
+saveStorage();
+renderAll();
+showToast(state.loopConfig.collapsed ? 'ซ่อนตาราง Loop แล้ว' : 'แสดงตาราง Loop แล้ว');
+});
+
+document.getElementById('btnShowLoopSection').addEventListener('click', () => {
+state.loopConfig.collapsed = false;
+saveStorage();
+renderAll();
+showToast('แสดงตาราง Loop แล้ว');
+});
+
+document.getElementById('btnToggleLoopLock').addEventListener('click', () => {
+state.loopConfig.locked = !Boolean(state.loopConfig.locked);
+saveStorage();
+renderAll();
+showToast(state.loopConfig.locked ? 'ล็อคตาราง Loop แล้ว' : 'ปลดล็อคตาราง Loop แล้ว');
+});
+
+document.getElementById('loopMatrixGrid').addEventListener('click', (e) => {
+if (state.loopConfig && state.loopConfig.locked) return;
+const groupBtn = e.target.closest('.loop-group-select');
+if (groupBtn) {
+const g = groupBtn.dataset.selectGroup;
+if (GROUP_BASE_INDEX[g] !== undefined) {
+state.activeGroup = g;
+state.days = (state.daysByGroup && state.daysByGroup[g]) || {};
+saveStorage();
+renderAll();
+showToast(`สลับไปใช้กะ ${g}`);
+}
+return;
+}
+const slotBtn = e.target.closest('.loop-slot-btn');
+if (!slotBtn) return;
+const g = slotBtn.dataset.loopGroup;
+const idx = Number(slotBtn.dataset.loopSlot);
+if (!state.loopConfig || !state.loopConfig.patterns || !state.loopConfig.patterns[g] || !(idx >= 0 && idx < 6)) return;
+const order = ['D', 'N', 'O'];
+const cur = state.loopConfig.patterns[g][idx];
+state.loopConfig.patterns[g][idx] = order[(order.indexOf(cur) + 1) % order.length];
+saveStorage();
+renderAll();
+});
+
+document.getElementById('loopStartDateInput').addEventListener('change', (e) => {
+if (state.loopConfig && state.loopConfig.locked) return;
+const val = String(e.target.value || '').trim();
+if (!val) return;
+state.loopConfig.startDate = val;
+saveStorage();
+renderAll();
+showToast(`ตั้งวันเริ่ม Loop เป็น ${val}`);
+});
+
+document.getElementById('btnResetLoopDefault').addEventListener('click', () => {
+if (state.loopConfig && state.loopConfig.locked) return;
+state.loopConfig = createDefaultLoopConfig();
+state.loopConfig.collapsed = false;
+saveStorage();
+renderAll();
+showToast('รีเซ็ต Loop กะ A B C แล้ว');
+});
+
+document.getElementById('btnApplyLoopToCycle').addEventListener('click', () => {
+if (state.loopConfig && state.loopConfig.locked) return;
+const cyclePrefix = `${state.yearBE}-${state.monthIndex}::`;
+if (!state.daysByGroup) state.daysByGroup = { A: {}, B: {}, C: {} };
+const groupMap = state.daysByGroup[state.activeGroup] || {};
+Object.keys(groupMap).forEach((k) => {
+if (k.startsWith(cyclePrefix)) {
+const cur = groupMap[k] || {};
+const { shift, offShift, ...rest } = cur;
+groupMap[k] = rest;
+}
+});
+state.daysByGroup[state.activeGroup] = groupMap;
+state.days = groupMap;
+saveStorage();
+renderAll();
+showToast('อัปเดตกะในรอบนี้ตาม Loop แล้ว');
+});
+
+document.getElementById('btnWorkPacking').addEventListener('click', () => {
+document.getElementById('workPackingInput').value = state.workPacking || '';
+setModalDirty('workPackingModal', false);
+document.getElementById('workPackingModal').classList.remove('hidden');
+});
+
+document.getElementById('btnCloseWorkPackingModal').addEventListener('click', () => {
+requestCloseModal('workPackingModal', commitWorkPackingDraft);
+});
+
+document.getElementById('btnClearWorkPacking').addEventListener('click', () => {
+document.getElementById('workPackingInput').value = '';
+setModalDirty('workPackingModal', true);
+});
+
+document.getElementById('workPackingInput').addEventListener('input', () => {
+setModalDirty('workPackingModal', true);
+});
+
+document.getElementById('btnSaveWorkPackingModal').addEventListener('click', () => {
+commitWorkPackingDraft();
+setModalDirty('workPackingModal', false);
+document.getElementById('workPackingModal').classList.add('hidden');
+});
+
+document.getElementById('calendarGrid').addEventListener('click', (e) => {
+const noteDot = e.target.closest('.note-glow-dot');
+if (noteDot) {
+e.stopPropagation();
+const cell = noteDot.closest('.day-cell');
+const dateKey = cell ? cell.dataset.dateKey : '';
+document.getElementById('notePopupDate').textContent = noteDot.dataset.noteDate || dateKey || '-';
+document.getElementById('notePopupText').textContent = noteDot.dataset.noteText || '-';
+const modal = document.getElementById('notePopupModal');
+modal.dataset.dateKey = dateKey;
+modal.classList.remove('hidden');
+return;
+}
+const holidayDot = e.target.closest('.holiday-blink-dot');
+if (holidayDot) {
+e.stopPropagation();
+document.getElementById('holidayPopupDate').textContent = holidayDot.dataset.holidayDate || '-';
+document.getElementById('holidayPopupName').textContent = holidayDot.dataset.holidayName || 'วันหยุดนักขัตฤกษ์';
+document.getElementById('holidayPopupModal').classList.remove('hidden');
+return;
+}
+const supChip = e.target.closest('.day-sup-chip');
+if (supChip) {
+e.stopPropagation();
+const key = supChip.dataset.scopedKey;
+const slot = supChip.dataset.supSlot;
+if (!key || !slot) return;
+if (!state.daysByGroup) state.daysByGroup = { A: {}, B: {}, C: {} };
+const groupMap = state.daysByGroup[state.activeGroup] || {};
+const curDay = groupMap[key] || {};
+const prop = slot === 'd' ? 'dSupColor' : 'nSupColor';
+const fallback = slot === 'd' ? 'shift-D' : 'shift-N';
+const curColor = SUP_COLOR_CYCLE.includes(curDay[prop]) ? curDay[prop] : fallback;
+const nextColor = SUP_COLOR_CYCLE[(SUP_COLOR_CYCLE.indexOf(curColor) + 1) % SUP_COLOR_CYCLE.length];
+groupMap[key] = { ...curDay, [prop]: nextColor };
+state.daysByGroup[state.activeGroup] = groupMap;
+state.days = groupMap;
+saveStorage();
+renderAll();
+return;
+}
+const abChip = e.target.closest('.day-ab-chip');
+if (abChip) {
+e.stopPropagation();
+const cell = abChip.closest('.day-cell');
+const dateKey = abChip.dataset.editDateKey || (cell && cell.dataset.dateKey);
+if (cell && !cell.classList.contains('day-cell-disabled') && dateKey) {
+openEditModal(dateKey);
+}
+}
+});
+
+const toggleStickerGridVisibility = (kind) => {
+if (kind === 'normal') {
+hideNormalHoursInGrid = !hideNormalHoursInGrid;
+renderAll();
+showToast(hideNormalHoursInGrid ? 'ซ่อน ชม. ปกติ ในตารางรายวันแล้ว' : 'แสดง ชม. ปกติ ในตารางรายวันแล้ว');
+} else if (kind === 'ot15') {
+hideOt15HoursInGrid = !hideOt15HoursInGrid;
+renderAll();
+showToast(hideOt15HoursInGrid ? 'ซ่อน OT 1.5 ในตารางรายวันแล้ว' : 'แสดง OT 1.5 ในตารางรายวันแล้ว');
+} else if (kind === 'ot3') {
+hideOt3HoursInGrid = !hideOt3HoursInGrid;
+renderAll();
+showToast(hideOt3HoursInGrid ? 'ซ่อน OT 3 ในตารางรายวันแล้ว' : 'แสดง OT 3 ในตารางรายวันแล้ว');
+}
+};
+
+const calGridForSticker = document.getElementById('calendarGrid');
+if (calGridForSticker) {
+calGridForSticker.addEventListener('click', (e) => {
+const sticker = e.target.closest('[data-sticker-toggle]');
+if (!sticker) return;
+e.stopPropagation();
+toggleStickerGridVisibility(sticker.dataset.stickerToggle);
+});
+}
+
+// Edit Modal controls
+document.querySelectorAll('.shift-pick').forEach((btn) => {
+btn.addEventListener('click', () => {
+state.draftShift = btn.dataset.shift || 'D';
+document.querySelectorAll('.shift-pick').forEach((b) => {
+const active = b.dataset.shift === state.draftShift;
+b.classList.toggle('ring-2', active);
+b.classList.toggle('ring-white', active);
+});
+syncOffShiftUI();
+setModalDirty('editModal', true);
+});
+});
+
+document.querySelectorAll('.off-mode-pick').forEach((btn) => {
+btn.addEventListener('click', () => {
+state.draftOffShift = btn.dataset.offMode || 'auto';
+syncOffShiftUI();
+setModalDirty('editModal', true);
+});
+});
+
+document.querySelectorAll('.hour-preset').forEach((btn) => {
+btn.addEventListener('click', () => {
+const targetId = btn.dataset.hourTarget;
+const val = Number(btn.dataset.hourVal);
+const input = document.getElementById(targetId);
+if (!input || !Number.isFinite(val)) return;
+input.value = val;
+syncHourPresetActive(targetId, val);
+setModalDirty('editModal', true);
+});
+});
+
+['inputNormalHours', 'inputOt15', 'inputOt3'].forEach((id) => {
+document.getElementById(id).addEventListener('input', (e) => {
+syncHourPresetActive(id, e.target.value);
+setModalDirty('editModal', true);
+});
+});
+
+document.querySelectorAll('.sup-preset').forEach((btn) => {
+btn.addEventListener('click', () => {
+const targetId = btn.dataset.supTarget;
+const val = btn.dataset.supVal || '';
+const input = document.getElementById(targetId);
+if (!input) return;
+input.value = val;
+syncSupPresetActive(targetId, val);
+setModalDirty('editModal', true);
+});
+});
+
+['inputDSup', 'inputNSup'].forEach((id) => {
+document.getElementById(id).addEventListener('input', (e) => {
+syncSupPresetActive(id, e.target.value);
+setModalDirty('editModal', true);
+});
+});
+
+document.getElementById('btnResetSupLabel').addEventListener('click', () => {
+const dInput = document.getElementById('inputDSup');
+const nInput = document.getElementById('inputNSup');
+if (dInput.dataset.autoValue) dInput.value = dInput.dataset.autoValue;
+if (nInput.dataset.autoValue) nInput.value = nInput.dataset.autoValue;
+syncSupPresetActive('inputDSup', dInput.value);
+syncSupPresetActive('inputNSup', nInput.value);
+setModalDirty('editModal', true);
+});
+
+document.getElementById('btnToggleHolidayStatus').addEventListener('click', () => {
+state.draftHoliday = !state.draftHoliday;
+document.getElementById('btnToggleHolidayStatus').textContent = state.draftHoliday ? 'ยกเลิกวันหยุด' : 'ตั้งเป็นวันหยุด';
+setModalDirty('editModal', true);
+});
+
+document.getElementById('inputDayNote').addEventListener('input', () => {
+setModalDirty('editModal', true);
+});
+
+document.getElementById('btnSaveEditModal').addEventListener('click', () => {
+commitEditModalDraft(true);
+setModalDirty('editModal', false);
+document.getElementById('editModal').classList.add('hidden');
+});
+
+document.getElementById('btnCloseEditModal').addEventListener('click', () => {
+requestCloseModal('editModal', () => commitEditModalDraft(true));
+});
+
+// Finance Modal controls
+document.querySelectorAll('.finance-btn').forEach((btn) => {
+btn.addEventListener('click', () => openFinanceModal(btn.dataset.finance));
+});
+
+['financeInput', 'financeFundPercentInput'].forEach((id) => {
+document.getElementById(id).addEventListener('input', () => {
+setModalDirty('financeModal', true);
+});
+});
+
+const colorInputMap = [
+{ id: 'shiftDayColorInput', key: 'shiftDayColor' },
+{ id: 'shiftNightColorInput', key: 'shiftNightColor' },
+{ id: 'holidayOffNightColorInput', key: 'holidayOffNightColor' },
+{ id: 'holidayOffDayColorInput', key: 'holidayOffDayColor' }
+];
+colorInputMap.forEach(({ id, key }) => {
+const el = document.getElementById(id);
+if (!el) return;
+el.addEventListener('input', () => {
+state.settings[key] = el.value;
+applyHolidayOffColors();
+setModalDirty('financeModal', true);
+});
+});
+
+const btnResetHolidayOffColors = document.getElementById('btnResetHolidayOffColors');
+if (btnResetHolidayOffColors) {
+btnResetHolidayOffColors.addEventListener('click', () => {
+state.settings.shiftDayColor = null;
+state.settings.shiftNightColor = null;
+state.settings.holidayOffNightColor = null;
+state.settings.holidayOffDayColor = null;
+document.getElementById('shiftDayColorInput').value = '#fde047';
+document.getElementById('shiftNightColorInput').value = '#a5b4fc';
+document.getElementById('holidayOffNightColorInput').value = '#4338ca';
+document.getElementById('holidayOffDayColorInput').value = '#bbf7d0';
+applyHolidayOffColors();
+setModalDirty('financeModal', true);
+showToast('กลับไปใช้โทนสีช่องรายวันเดิมแล้ว');
+});
+}
+
+const btnPresetOffDayMint = document.getElementById('btnPresetOffDayMint');
+if (btnPresetOffDayMint) {
+btnPresetOffDayMint.addEventListener('click', () => {
+state.settings.holidayOffDayColor = '#bbf7d0';
+document.getElementById('holidayOffDayColorInput').value = '#bbf7d0';
+applyHolidayOffColors();
+setModalDirty('financeModal', true);
+showToast('ตั้งสีวันอ๊อฟเช้าเป็นเขียวอ่อนมาตรฐาน (#bbf7d0) แล้ว');
+});
+}
+
+document.getElementById('financeShiftRateInput').addEventListener('input', () => {
+updateShiftCalcHintPreview();
+setModalDirty('financeModal', true);
+});
+
+document.getElementById('btnResetShiftAuto').addEventListener('click', () => {
+state.settings.shiftAllowanceManual = null;
+document.getElementById('financeInput').value = '';
+saveStorage();
+renderAll();
+setModalDirty('financeModal', false);
+document.getElementById('financeModal').classList.add('hidden');
+showToast('กลับไปคำนวณค่ากะอัตโนมัติแล้ว');
+});
+
+document.getElementById('btnSaveFinanceModal').addEventListener('click', () => {
+commitFinanceModalDraft();
+setModalDirty('financeModal', false);
+document.getElementById('financeModal').classList.add('hidden');
+showToast('บันทึกตัวเลขเรียบร้อยแล้ว');
+});
+
+document.getElementById('btnCloseFinanceModal').addEventListener('click', () => {
+requestCloseModal('financeModal', () => {
+commitFinanceModalDraft();
+showToast('บันทึกตัวเลขเรียบร้อยแล้ว');
+});
+});
+
+// Holiday & Note Popup controls
+document.getElementById('btnCloseHolidayPopup').addEventListener('click', () => {
+document.getElementById('holidayPopupModal').classList.add('hidden');
+});
+document.getElementById('btnOkHolidayPopup').addEventListener('click', () => {
+document.getElementById('holidayPopupModal').classList.add('hidden');
+});
+
+document.getElementById('btnCloseNotePopup').addEventListener('click', () => {
+document.getElementById('notePopupModal').classList.add('hidden');
+});
+document.getElementById('btnOkNotePopup').addEventListener('click', () => {
+document.getElementById('notePopupModal').classList.add('hidden');
+});
+document.getElementById('btnEditNoteFromPopup').addEventListener('click', () => {
+const modal = document.getElementById('notePopupModal');
+const dateKey = modal.dataset.dateKey;
+modal.classList.add('hidden');
+if (dateKey) openEditModal(dateKey);
+});
+
+// Enable free dragging & scaling on all popup modals
+function enableDraggableModals() {
+const modalIds = [
+'editModal',
+'financeModal',
+'backupModal',
+'workPackingModal',
+'holidayPopupModal',
+'notePopupModal',
+'profileModal',
+'unsavedConfirmModal'
+];
+modalIds.forEach((id) => {
+const modal = document.getElementById(id);
+if (!modal) return;
+const dialog = modal.firstElementChild;
+if (!dialog) return;
+
+dialog.classList.add('modal-drag-handle', 'modal-resizable');
+let dragging = false;
+let pressTimer = null;
+let pendingStartX = 0;
+let pendingStartY = 0;
+let startX = 0;
+let startY = 0;
+let offsetX = 0;
+let offsetY = 0;
+let scale = 1;
+
+const LONG_PRESS_MS = 220;
+
+const applyTransform = () => {
+dialog.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
+};
+
+const scaleBar = document.createElement('div');
+scaleBar.className = 'modal-scale-bar';
+scaleBar.innerHTML = `
+<span class="shrink-0 text-slate-400">ขนาด</span>
+<button type="button" class="modal-scale-btn" data-scale-step="-0.05" aria-label="ย่อป๊อบอัพ">−</button>
+<input type="range" class="modal-scale-range" min="0.5" max="1.4" step="0.05" value="1" aria-label="ปรับขนาดป๊อบอัพ" />
+<button type="button" class="modal-scale-btn" data-scale-step="0.05" aria-label="ขยายป๊อบอัพ">+</button>
+<span class="modal-scale-val">100%</span>
+`;
+dialog.appendChild(scaleBar);
+
+const scaleRange = scaleBar.querySelector('.modal-scale-range');
+const scaleVal = scaleBar.querySelector('.modal-scale-val');
+const setScale = (next) => {
+scale = Math.max(0.5, Math.min(1.4, Math.round(next * 100) / 100));
+scaleRange.value = String(scale);
+scaleVal.textContent = `${Math.round(scale * 100)}%`;
+applyTransform();
+};
+
+scaleRange.addEventListener('input', (e) => {
+setScale(Number(e.target.value) || 1);
+});
+scaleBar.querySelectorAll('.modal-scale-btn').forEach((btn) => {
+btn.addEventListener('click', (e) => {
+e.stopPropagation();
+setScale(scale + Number(btn.dataset.scaleStep));
+});
+});
+
+const isNearResizeCorner = (clientX, clientY) => {
+const rect = dialog.getBoundingClientRect();
+return clientX >= rect.right - 22 && clientY >= rect.bottom - 22;
+};
+
+const cancelPressTimer = () => {
+if (pressTimer) {
+clearTimeout(pressTimer);
+pressTimer = null;
+}
+};
+
+const startDrag = (clientX, clientY, target) => {
+if (isNearResizeCorner(clientX, clientY)) return;
+if (target && target.closest('button, input, textarea, select, label, a, #profileCropBox, .modal-scale-bar')) return;
+cancelPressTimer();
+pendingStartX = clientX;
+pendingStartY = clientY;
+pressTimer = setTimeout(() => {
+pressTimer = null;
+dragging = true;
+startX = pendingStartX - offsetX;
+startY = pendingStartY - offsetY;
+dialog.style.boxShadow = '0 0 0 2px rgba(251, 191, 36, 0.85), 0 20px 45px rgba(0, 0, 0, 0.65)';
+}, LONG_PRESS_MS);
+};
+const moveDrag = (clientX, clientY) => {
+if (!dragging) {
+if (pressTimer) {
+const moved = Math.hypot(clientX - pendingStartX, clientY - pendingStartY);
+if (moved > 10) cancelPressTimer();
+}
+return;
+}
+offsetX = clientX - startX;
+offsetY = clientY - startY;
+applyTransform();
+};
+const endDrag = () => {
+cancelPressTimer();
+if (dragging) {
+dragging = false;
+dialog.style.boxShadow = '';
+}
+};
+
+dialog.addEventListener('mousedown', (e) => {
+startDrag(e.clientX, e.clientY, e.target);
+});
+window.addEventListener('mousemove', (e) => {
+if (!dragging && !pressTimer) return;
+moveDrag(e.clientX, e.clientY);
+});
+window.addEventListener('mouseup', endDrag);
+
+dialog.addEventListener('touchstart', (e) => {
+if (!e.touches || e.touches.length !== 1) return;
+startDrag(e.touches[0].clientX, e.touches[0].clientY, e.target);
+}, { passive: true });
+window.addEventListener('touchmove', (e) => {
+if ((!dragging && !pressTimer) || !e.touches || e.touches.length !== 1) return;
+moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+window.addEventListener('touchend', endDrag);
+window.addEventListener('touchcancel', endDrag);
+const observer = new MutationObserver(() => {
+if (modal.classList.contains('hidden')) {
+cancelPressTimer();
+dragging = false;
+offsetX = 0;
+offsetY = 0;
+scale = 1;
+scaleRange.value = '1';
+scaleVal.textContent = '100%';
+dialog.style.transform = '';
+dialog.style.boxShadow = '';
+dialog.style.width = '';
+dialog.style.height = '';
+}
+});
+observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+});
+}
+enableDraggableModals();
+
+// Profile crop & modal controls
+function applyCropPreviewTransform() {
+const maxOffset = Math.max(0, (draftCropScale - 1) * 64);
+draftCropX = Math.max(-maxOffset, Math.min(maxOffset, draftCropX));
+draftCropY = Math.max(-maxOffset, Math.min(maxOffset, draftCropY));
+const preview = document.getElementById('profilePreviewImg');
+preview.style.transform = `translate(${draftCropX}px, ${draftCropY}px) scale(${draftCropScale})`;
+const range = document.getElementById('profileZoomRange');
+const label = document.getElementById('profileZoomValue');
+if (range) range.value = String(draftCropScale);
+if (label) label.textContent = `${draftCropScale.toFixed(2)}x`;
+}
+
+document.getElementById('btnProfileAvatar').addEventListener('click', () => {
+const name = (state.profile && state.profile.name) || 'Team C';
+draftProfileAvatar = (state.profile && state.profile.avatarUrl) || '';
+draftCropX = Number(state.profile && state.profile.cropX) || 0;
+draftCropY = Number(state.profile && state.profile.cropY) || 0;
+draftCropScale = Number(state.profile && state.profile.cropScale) || 1;
+document.getElementById('profileNameInput').value = name;
+document.getElementById('profilePreviewImg').src =
+draftProfileAvatar || `https://placehold.co/128x128/0f172a/fbbf24?text=${encodeURIComponent(name.slice(0, 2) || 'C')}`;
+applyCropPreviewTransform();
+document.getElementById('profileFileInput').value = '';
+setModalDirty('profileModal', false);
+document.getElementById('profileModal').classList.remove('hidden');
+});
+
+const cropBox = document.getElementById('profileCropBox');
+const startCropDrag = (clientX, clientY) => {
+cropDragging = true;
+cropDragStartX = clientX - draftCropX;
+cropDragStartY = clientY - draftCropY;
+};
+const moveCropDrag = (clientX, clientY) => {
+if (!cropDragging) return;
+draftCropX = clientX - cropDragStartX;
+draftCropY = clientY - cropDragStartY;
+applyCropPreviewTransform();
+};
+cropBox.addEventListener('mousedown', (e) => startCropDrag(e.clientX, e.clientY));
+window.addEventListener('mousemove', (e) => {
+if (cropDragging) {
+setModalDirty('profileModal', true);
+moveCropDrag(e.clientX, e.clientY);
+}
+});
+window.addEventListener('mouseup', () => { cropDragging = false; });
+cropBox.addEventListener('touchstart', (e) => {
+if (!e.touches || e.touches.length !== 1) return;
+startCropDrag(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+cropBox.addEventListener('touchmove', (e) => {
+if (!cropDragging || !e.touches || e.touches.length !== 1) return;
+setModalDirty('profileModal', true);
+moveCropDrag(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+cropBox.addEventListener('touchend', () => { cropDragging = false; });
+
+document.getElementById('profileZoomRange').addEventListener('input', (e) => {
+draftCropScale = Math.max(1, Math.min(2.5, Number(e.target.value) || 1));
+setModalDirty('profileModal', true);
+applyCropPreviewTransform();
+});
+
+document.getElementById('profileFileInput').addEventListener('change', (e) => {
+const file = e.target.files && e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = () => {
+const img = new Image();
+img.onload = () => {
+try {
+const canvas = document.createElement('canvas');
+const size = 240;
+canvas.width = size;
+canvas.height = size;
+const ctx = canvas.getContext('2d');
+const minSide = Math.min(img.width, img.height);
+const sx = (img.width - minSide) / 2;
+const sy = (img.height - minSide) / 2;
+ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+draftProfileAvatar = canvas.toDataURL('image/jpeg', 0.85);
+draftCropX = 0;
+draftCropY = 0;
+draftCropScale = 1;
+setModalDirty('profileModal', true);
+document.getElementById('profilePreviewImg').src = draftProfileAvatar;
+applyCropPreviewTransform();
+} catch (_) {
+showToast('ไม่สามารถประมวลผลรูปภาพได้', true);
+}
+};
+img.src = String(reader.result || '');
+};
+reader.readAsDataURL(file);
+});
+
+document.getElementById('btnResetProfile').addEventListener('click', () => {
+draftProfileAvatar = '';
+draftCropX = 0;
+draftCropY = 0;
+draftCropScale = 1;
+const name = (document.getElementById('profileNameInput').value || 'Team C').trim() || 'Team C';
+document.getElementById('profilePreviewImg').src = `https://placehold.co/128x128/0f172a/fbbf24?text=${encodeURIComponent(name.slice(0, 2) || 'C')}`;
+setModalDirty('profileModal', true);
+applyCropPreviewTransform();
+});
+
+document.getElementById('profileNameInput').addEventListener('input', () => {
+setModalDirty('profileModal', true);
+});
+
+document.getElementById('btnSaveProfileModal').addEventListener('click', () => {
+commitProfileDraft();
+setModalDirty('profileModal', false);
+document.getElementById('profileModal').classList.add('hidden');
+});
+
+document.getElementById('btnCloseProfileModal').addEventListener('click', () => {
+requestCloseModal('profileModal', commitProfileDraft);
+});
+
+document.getElementById('btnDiscardUnsaved').addEventListener('click', () => {
+const action = pendingCloseAction;
+pendingCloseAction = null;
+document.getElementById('unsavedConfirmModal').classList.add('hidden');
+if (action && typeof action.discard === 'function') action.discard();
+});
+
+document.getElementById('btnSaveUnsaved').addEventListener('click', () => {
+const action = pendingCloseAction;
+pendingCloseAction = null;
+document.getElementById('unsavedConfirmModal').classList.add('hidden');
+if (action && typeof action.save === 'function') action.save();
+});
+
+// Tap outside any open popup modal to dismiss (with unsaved-change prompt if dirty)
+const outsideCloseConfig = [
+{
+id: 'editModal',
+close: () => requestCloseModal('editModal', () => commitEditModalDraft(true))
+},
+{
+id: 'financeModal',
+close: () => requestCloseModal('financeModal', () => {
+commitFinanceModalDraft();
+showToast('บันทึกตัวเลขเรียบร้อยแล้ว');
+})
+},
+{
+id: 'workPackingModal',
+close: () => requestCloseModal('workPackingModal', commitWorkPackingDraft)
+},
+{
+id: 'profileModal',
+close: () => requestCloseModal('profileModal', commitProfileDraft)
+},
+{
+id: 'backupModal',
+close: () => document.getElementById('backupModal').classList.add('hidden')
+},
+{
+id: 'holidayPopupModal',
+close: () => document.getElementById('holidayPopupModal').classList.add('hidden')
+},
+{
+id: 'notePopupModal',
+close: () => document.getElementById('notePopupModal').classList.add('hidden')
+}
+];
+
+outsideCloseConfig.forEach(({ id, close }) => {
+const modal = document.getElementById(id);
+if (!modal) return;
+modal.addEventListener('click', (e) => {
+if (modal.classList.contains('hidden')) return;
+const dialog = modal.firstElementChild;
+if (dialog && !dialog.contains(e.target)) {
+close();
+}
+});
+});
+
+document.addEventListener('pointerdown', (e) => {
+const unsavedModal = document.getElementById('unsavedConfirmModal');
+if (unsavedModal && !unsavedModal.classList.contains('hidden')) return;
+
+const activeModalCfg = outsideCloseConfig.find(({ id }) => {
+const el = document.getElementById(id);
+return el && !el.classList.contains('hidden');
+});
+if (!activeModalCfg) return;
+
+const modalEl = document.getElementById(activeModalCfg.id);
+const dialog = modalEl?.firstElementChild;
+if (dialog && !dialog.contains(e.target)) {
+activeModalCfg.close();
+}
+}, true);
+
+// Backup / Restore controls
+document.getElementById('btnBackupRestore').addEventListener('click', () => {
+try {
+document.getElementById('backupTextarea').value = JSON.stringify(JSON.parse(buildStoragePayload()), null, 2);
+} catch (_) {
+document.getElementById('backupTextarea').value = buildStoragePayload();
+}
+document.getElementById('backupModal').classList.remove('hidden');
+});
+
+document.getElementById('btnCloseBackupModal').addEventListener('click', () => {
+document.getElementById('backupModal').classList.add('hidden');
+});
+
+document.getElementById('btnCopyBackupJson').addEventListener('click', () => {
+const ta = document.getElementById('backupTextarea');
+ta.select();
+try {
+document.execCommand('copy');
+showToast('คัดลอก JSON แล้ว');
+} catch (_) {
+showToast('คัดลอกไม่สำเร็จ', true);
+}
+});
+
+document.getElementById('btnApplyBackupJson').addEventListener('click', () => {
+try {
+const raw = document.getElementById('backupTextarea').value;
+const data = JSON.parse(raw);
+if (!data || typeof data !== 'object') throw new Error('Invalid JSON');
+applyParsedState(data);
+saveStorage(true);
+renderAll();
+document.getElementById('backupModal').classList.add('hidden');
+showToast('กู้คืนข้อมูลสำเร็จ');
+} catch (_) {
+showToast('JSON ไม่ถูกต้อง', true);
+}
+});
+
+document.getElementById('btnCopySummary').addEventListener('click', () => {
+const text = [
+document.getElementById('cycleTitle').textContent,
+document.getElementById('cycleSubtitle').textContent,
+(document.getElementById('calendarOtSummaryBox')?.textContent || '').replace(/\s+/g, ' ').trim(),
+`ค่ากะ: ${document.getElementById('valShiftAllowance').textContent}`,
+`ยอดสุทธิ: ${document.getElementById('valNetOut').textContent}`
+].join(' | ');
+try {
+const ta = document.createElement('textarea');
+ta.value = text;
+ta.style.position = 'fixed';
+ta.style.opacity = '0';
+document.body.appendChild(ta);
+ta.select();
+document.execCommand('copy');
+document.body.removeChild(ta);
+showToast('คัดลอกสรุปเรียบร้อย');
+} catch (_) {
+showToast('คัดลอกไม่สำเร็จ', true);
+}
+});
+}
+
+try {
+loadStorage();
+bindEvents();
+renderAll();
+
+window.addEventListener('pagehide', () => saveStorage(false));
+document.addEventListener('visibilitychange', () => {
+if (document.hidden) saveStorage(false);
+});
+} catch (err) {
+console.error('Init error:', err);
+showToast('เกิดข้อผิดพลาดในการเริ่มต้นแอป', true);
+}
+})();
+</script>
+</body>
+</html>
